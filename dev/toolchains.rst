@@ -35,7 +35,7 @@ conda environment sets none of them.
 Environment
 -----------
 
-On zhang-21, ``conda activate allo`` **does** set ``LLVM_BUILD_DIR``, to the
+On zhang-21, ``conda activate allo`` and ``conda run -n allo`` **do** set ``LLVM_BUILD_DIR``, to the
 shared build ``/work/shared/common/llvm-project-main/build-rhel8``
 (``activate.d/env_vars.sh``), which is also the build the bindings link
 against. **Do not export it**: a different build makes the simulator fail
@@ -43,7 +43,10 @@ with ``RuntimeError: Unknown function <top>``, and the paths older docs and
 records export (``/home/sk3463/llvm-allo-6b09f739/build``,
 ``~/tools/llvm-allo/build``) were ace-01's and do not exist here. Where the
 env sets nothing, the simulator asserts ``LLVM_BUILD_DIR is not set``
-(``docs/source/developer/pitfalls.rst``).
+(``docs/source/developer/pitfalls.rst``). Scripts that run outside the env
+honour an already-set ``LLVM_BUILD_DIR`` and only then fall back to
+``$HOME/tools/llvm-allo/build`` (``8863c01d``, ace-01's default), which does
+not exist on zhang-21: run them from the activated env.
 
 
 .. code-block:: bash
@@ -65,7 +68,8 @@ env sets nothing, the simulator asserts ``LLVM_BUILD_DIR is not set``
 
    ``/home/sk3463/allo/externals/llvm-project`` and
    ``/home/sk3463/llvm-allo-6b09f739`` are now **plain directories, not git
-   repositories**. The second was a git *worktree* of the first, so its
+   repositories** (the second has been superseded by ``~/tools/llvm-allo``,
+   below). The second was a git *worktree* of the first, so its
    ``.git`` pointer was removed before the history, and nothing dangles.
 
    What still works: the sources, and the build at ``LLVM_BUILD_DIR``
@@ -505,7 +509,8 @@ There is **one** LLVM/MLIR build that matters: on zhang-21 the shared
 ``6b09f739``), the revision ``main`` pins for ``externals/llvm-project``.
 ``LLVM_BUILD_DIR`` points at it, and every worktree's ``mlir/build`` is
 configured against it. It belongs to another user; the recipe that rebuilds it
-at the same pin is ``~/tools/llvm-allo`` (``fetch.sh``, ``build.sh``). On
+at the same pin is ``~/tools/llvm-allo`` (``sunwookim028/llvm-allo``: pin,
+``fetch.sh``, ``build.sh``, no source; about 7 minutes). On
 ace-01 (history) it was ``/home/sk3463/llvm-allo-6b09f739/build`` from
 2026-09-19 until that build directory was deleted on 2026-10-04, then the
 recipe's ``~/tools/llvm-allo/build``. ``git status`` on ``main`` is clean: the

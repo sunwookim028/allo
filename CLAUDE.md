@@ -61,7 +61,7 @@ Dev notes (not published):
 
 ## Quick pitfalls
 
-- **`LLVM_BUILD_DIR`** — `conda activate allo` sets it to the shared build `/work/shared/common/llvm-project-main/build-rhel8` (the one the bindings link against): **don't override it**; a wrong one gives `Unknown function <top>` from the simulator, and the old ace-01 paths (`/home/sk3463/llvm-allo-…`, `~/tools/llvm-allo/build`) do not exist on zhang-21. Where the env sets nothing, the simulator asserts `LLVM_BUILD_DIR is not set`. `dev/toolchains.rst`.
+- **`LLVM_BUILD_DIR`** — `conda activate allo` (and `conda run -n allo`) sets it to the shared build `/work/shared/common/llvm-project-main/build-rhel8` (the one the bindings link against): **don't override it**; a wrong one gives `Unknown function <top>` from the simulator, and the old ace-01 paths (`/home/sk3463/llvm-allo-…`, `~/tools/llvm-allo/build`) do not exist on zhang-21. Where the env sets nothing, the simulator asserts `LLVM_BUILD_DIR is not set`. `dev/toolchains.rst`.
 - **Where files live** (zhang-21, 2026-11-30): tools under `~/tools/<tool>/` (the `sunwookim028/tools` recipes), run outputs only in `/scratch/sk3463/allo/<record-id>/`, worktrees in `~/work/scratch/wt-<name>`, nothing in `/home` or `/tmp`. `dev/repo_layout.md`.
 - **Scalar `@df.region()` args** — bare `int32` in `args=[...]` is **rejected** (PR #577); use `int32[1]` → `m_axi`.
 - **Region arg-order reordering**, **OMP segfault at exit**, one-process-per-MLIR-dump: see `docs/source/developer/pitfalls.rst`.

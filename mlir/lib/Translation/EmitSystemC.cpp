@@ -1086,13 +1086,14 @@ char SystemCModuleEmitter::memPortArgDir(Value v) {  // new (SystemC-only)
   return 0;
 }
 
-// A dataflow kernel's outermost bounded loop IS its steady-state loop: `for t in
-// range(NUM_IT)` runs one router/crossbar step per iteration. Emitted as a finite loop
-// followed by the terminal `while(1) wait();`, Catapult classifies EVERYTHING before
-// that while as RESET ACTION -- it never pipelines the body and the real steady-state
-// loop is a 1-cycle empty spin. Measured: whvcrouter 5 c-steps/iteration, arbxbar 17,
-// against MatchLib's II=1 `while(1){wait(); body;}`. Emitting this loop AS `while(1)`
-// under __SYNTHESIS__ gives Catapult MatchLib's shape.
+// A dataflow kernel's sole, terminal bounded loop can be its steady-state loop:
+// `for t in range(NUM_IT)` runs one router/crossbar step per iteration. Emitted as a
+// finite loop followed by the terminal `while(1) wait();`, Catapult classifies
+// EVERYTHING before that while as RESET ACTION -- it never pipelines the body and the
+// real steady-state loop is a 1-cycle empty spin. Measured: whvcrouter 5
+// c-steps/iteration, arbxbar 17, against MatchLib's II=1 `while(1){wait(); body;}`.
+// Emitting a loop that satisfies the conservative checks below AS `while(1)` under
+// __SYNTHESIS__ gives Catapult MatchLib's shape.
 //
 // State declarations already sit ABOVE this loop, so nothing moves. (An earlier attempt
 // wrapped while(1) around the declarations too -- that made every pass a cold restart
@@ -1111,6 +1112,24 @@ bool SystemCModuleEmitter::isSteadyStateLoop(affine::AffineForOp op) {  // new (
   // Constant trip count only; anything else keeps the ordinary path.
   if (!op.hasConstantBounds())
     return false;
+  // This transform makes the loop infinite, so it is only safe when the loop is the
+  // kernel's sole top-level processing phase and nothing executable follows it.
+  unsigned topLevelLoopCount = 0;
+  bool seenCandidate = false;
+  bool executableAfterCandidate = false;
+  for (Operation &bodyOp : func.getBody().front()) {
+    if (isa<affine::AffineForOp>(bodyOp))
+      ++topLevelLoopCount;
+    if (&bodyOp == op.getOperation()) {
+      seenCandidate = true;
+      continue;
+    }
+    if (seenCandidate && !isa<func::ReturnOp>(bodyOp))
+      executableAfterCandidate = true;
+  }
+  if (topLevelLoopCount != 1 || executableAfterCandidate)
+    return false;
+
   // A kernel storing to a random-access MEMORY PORT must run ONCE: a free-running
   // body would re-accumulate `C[i] += ...` on every pass. Only PORT arrays count --
   // they arrive as function arguments (region boundary arrays routed to AlloMem).
@@ -1515,6 +1534,13 @@ void SystemCModuleEmitter::emitValue(Value val, unsigned rank, bool isPtr,
   // Value has been declared before or is a constant number.
   if (isDeclared(val)) {
     os << getName(val);
+    // Generalized PID coordinates are scalar df.kernel input ports.
+    if ((llvm::isa<IntegerType, IndexType>(val.getType())) &&
+        llvm::isa<BlockArgument>(val)) {
+      auto func = llvm::dyn_cast<func::FuncOp>(val.getParentBlock()->getParentOp());
+      if (func && func->hasAttr("df.kernel"))
+        os << ".read()";
+    }
     for (unsigned i = 0; i < rank; ++i)
       os << "[iv" << i << "]";
     return;
@@ -2599,6 +2625,7 @@ void SystemCModuleEmitter::emitKernelModule(func::FuncOp func) {  // new (System
 
   // Ports + members from arguments.
   SmallVector<std::string, 4> streamPorts;
+  SmallVector<std::string, 2> scalarPorts;
   // sc_out wire ports needing a reset-action write (Catapult CIN-233), each paired
   // with the ZERO EXPRESSION for its type. A plain `0` is wrong for a float payload:
   // sc_out<ac_ieee_float<binary32>>::write takes const T& and there is no implicit
@@ -2633,7 +2660,12 @@ void SystemCModuleEmitter::emitKernelModule(func::FuncOp func) {  // new (System
       continue;
     }
     indent();
-    if (auto st = llvm::dyn_cast<StreamType>(v.getType())) {
+    if (llvm::isa<IntegerType, IndexType>(v.getType())) {
+      // Generalized PID coordinates remain ports so replicas share one module.
+      std::string pn = std::string(addName(v, /*isPtr=*/false).str());
+      scalarPorts.push_back(pn);
+      os << "sc_in< " << getSCTypeName(v.getType()) << " > " << pn << ";\n";
+    } else if (auto st = llvm::dyn_cast<StreamType>(v.getType())) {
       std::string pn = std::string(addName(v, /*isPtr=*/false).str());
       if (isLocalStream(v)) {
         // self-FIFO (one kernel both produces AND queries it): realized as a
@@ -2885,6 +2917,8 @@ void SystemCModuleEmitter::emitKernelModule(func::FuncOp func) {  // new (System
   // Constructor: name the ports + register a clocked, reset-aware thread.
   indent(); os << "SC_HAS_PROCESS(" << name << ");\n";
   indent(); os << name << "(sc_module_name n) : sc_module(n), done(\"done\")";
+  for (auto &pn : scalarPorts)
+    os << ", " << pn << "(\"" << pn << "\")";
   for (auto &pn : streamPorts)
     os << ", " << pn << "(\"" << pn << "\")";
   os << " {\n";
@@ -4218,6 +4252,19 @@ void SystemCModuleEmitter::emitTopModule(func::FuncOp func) {  // new (SystemC-o
     doneInstNames.push_back(instNames[it.index()]);
     indent(); os << "sc_signal<bool> " << instNames[it.index()] << "_done;\n";
   }
+  // Constant configuration signals keep generalized PID coordinates as ports
+  // on the reusable kernel module rather than specializing one module per PE.
+  for (auto it : llvm::enumerate(calls)) {
+    if (isIPCall(it.value(), parent))
+      continue;
+    for (auto opnd : llvm::enumerate(it.value().getOperands())) {
+      if (!llvm::isa<IntegerType, IndexType>(opnd.value().getType()))
+        continue;
+      indent();
+      os << "sc_signal< " << getSCTypeName(opnd.value().getType()) << " > "
+         << instNames[it.index()] << "_cfg" << opnd.index() << ";\n";
+    }
+  }
   // Discover one physical memory per (call, memory-port arg). A grid replica
   // that uses a shared boundary array gets its OWN memory (replication), keyed
   // uniquely by mp<call>_<arg>; its file index comes from the region array.
@@ -4611,6 +4658,29 @@ void SystemCModuleEmitter::emitTopModule(func::FuncOp func) {  // new (SystemC-o
           os << instNames[it.index()] << "." << ca << "(" << rb << ");\n";
         }
         // else: unused arg -> internal array member, nothing to bind.
+      } else if (llvm::isa<IntegerType, IndexType>(ov.getType())) {
+        auto constant = ov.getDefiningOp<arith::ConstantOp>();
+        auto value = constant ? llvm::dyn_cast<IntegerAttr>(constant.getValue())
+                              : IntegerAttr();
+        if (!value) {
+          call.emitError(
+              "SystemC scalar kernel arguments must be compile-time integer "
+              "constants (generalized PID coordinates satisfy this contract)");
+          state.encounteredError = true;
+          return;
+        }
+        std::string signal = instNames[it.index()] + "_cfg" +
+                             std::to_string(opnd.index());
+        indent();
+        os << instNames[it.index()] << "." << getName(carg) << "(" << signal
+           << ");\n";
+        indent();
+        os << signal << ".write(";
+        if (ov.getType().isInteger(1))
+          os << (value.getValue().isZero() ? "false" : "true");
+        else
+          os << value.getValue();
+        os << ");\n";
       }
     }
   }
