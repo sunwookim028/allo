@@ -568,7 +568,7 @@ TinyTPU had none of; ``examples/tinytpu/ppa_catapult.py`` writes one, together
 with the whole project, into
 ``dev/records/catapult_handoff/ppa_tinytpu/``.
 
-**It has not been run.** ace-01 has no Catapult, so what exists is a handoff
+**It had not been run** when this was written on ace-01, which had no Catapult, so what exists is a handoff
 for the licence host plus the criterion script to judge it by, both described
 in that directory's ``RUNME.md`` and in :doc:`/backends/catapult`. The
 testbench is four calls on one instance -- three 16x16x16 GEMMs, one with

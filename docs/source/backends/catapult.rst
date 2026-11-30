@@ -304,10 +304,10 @@ While both Catapult and Vitis HLS are high-level synthesis tools, they have diff
 Host Setup (zhang-21)
 ---------------------
 The rest of this page records the fork's working knowledge of Catapult, gathered while synthesizing
-dataflow designs with it. Catapult is installed on one server the project uses,
-``zhang-21.ece.cornell.edu`` (RHEL 8.10, glibc 2.28), and all Catapult synthesis runs there. It is
-**not** installed on ``ace-01``, the host where most other work in this fork is done (see
-``dev/toolchains.rst``).
+dataflow designs with it. Catapult is installed on ``zhang-21.ece.cornell.edu`` (RHEL 8.10,
+glibc 2.28), the project's development host since 2026-11-30, and all Catapult synthesis runs
+there. ``ace-01``, where most other work was done until October 2026, never had it, so older
+Catapult material written there is a handoff (see ``dev/toolchains.rst``).
 
 Installation
 ~~~~~~~~~~~~
@@ -391,13 +391,14 @@ host. Right machine, wrong port, so the server replies and the checkout still fa
 Running Catapult by Hand
 ------------------------
 A minimal Catapult project needs two files, ``kernel.cpp`` (the top function and its
-sub-functions) and ``run.tcl``. On zhang-21, put projects under ``/scratch/$USER/`` (1.8 TB local
-SSD), not ``/work/``, to avoid quota:
+sub-functions) and ``run.tcl``. On zhang-21, put projects on the local disk under
+``/scratch/$USER/allo/<record-id>/`` (400 GB local), one directory per dated record, not under
+``/work/`` (NFS), ``/home`` or ``/tmp`` (``dev/repo_layout.md``, "Where files live"):
 
 .. code-block:: bash
 
-   mkdir -p /scratch/$USER/catapult_projects/my_design.prj
-   cd /scratch/$USER/catapult_projects/my_design.prj
+   mkdir -p /scratch/$USER/allo/<record-id>/my_design.prj
+   cd /scratch/$USER/allo/<record-id>/my_design.prj
    catapult -shell -f run.tcl 2>&1 | tee catapult.log
 
 ``-shell`` runs headless. Synthesis typically takes 1-5 minutes for small designs. A minimal
@@ -721,8 +722,8 @@ operands rather than the ``[-4, 4]`` the cycle benchmarks use -- that distributi
 Gemmini's ``allo_cmp.c`` for a like-for-like *cycle* comparison, and it would hold the top five
 bits of every operand constant, biasing power low. Each call prefills the whole result array and
 compares all of it, counting cells the program should write separately from cells it should not
-touch; ``errors=0`` is the criterion and the clobber count is informative. **It has not been run:**
-ace-01 has no Catapult, so what exists is the handoff -- project, testbench, tcl and a
+touch; ``errors=0`` is the criterion and the clobber count is informative. **It had not been run**
+when this was written on ace-01, which had no Catapult, so what exists is the handoff -- project, testbench, tcl and a
 ``check_ppa.py`` written before the run and shown to go red on eight doctored copies of the
 ``ppa_mac16`` outputs. What the resulting number will and will not represent is set out in that
 directory's ``RUNME.md``; the short version is one shape, one operand distribution, at

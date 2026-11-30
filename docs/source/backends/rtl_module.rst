@@ -36,17 +36,24 @@ Verilator
 ---------
 
 **Version.** The fork pins Verilator **5.052** (conda-forge build, prefix
-``/work/shared/users/phd/sk3463/tools/verilator`` on zhang-21; ``dev/toolchains.rst``).
+``~/tools/verilator/env`` on zhang-21, the ``verilator`` tool recipe; ``dev/toolchains.rst``).
 Its generated C++ needs a C++17 compiler; on zhang-21 that is ``gcc-toolset-13``
 (g++ 13.3.1): put it first on ``PATH`` and export ``CXX`` to it, since the system
 g++ 8.5 is too old and Catapult's environment puts its own g++ 10.3 first.
 
 **Which binary.** ``RTLModule(verilator=...)`` if given, else ``$VERILATOR``, else
-``verilator`` on ``PATH``. The pinned prefix is not on ``PATH`` by default, so
-either export ``VERILATOR=/work/shared/users/phd/sk3463/tools/verilator/bin/verilator``
-or *append* its ``bin`` to ``PATH`` -- prepending it shadows the ``allo`` env's
-``python`` with the conda prefix's own. When the binary sits in a conda prefix,
-``PERL5LIB`` is pointed at that prefix's Perl modules automatically.
+``verilator`` on ``PATH``. The pinned prefix is not on ``PATH`` by default.
+``source ~/tools/verilator/env.sh`` sets ``$VERILATOR`` and *prepends* its ``bin`` to
+``PATH``, which shadows the ``allo`` env's ``python`` with the conda prefix's own; so in
+an ``allo`` shell either export only ``VERILATOR=~/tools/verilator/env/bin/verilator``
+or *append* its ``bin`` to ``PATH``. When the binary sits in a conda prefix,
+``PERL5LIB`` is pointed at that prefix's Perl modules automatically, and the
+prefix's ``bin`` is appended to the build's ``PATH``: the conda-forge
+``verilated.mk`` sets ``CXX = x86_64-conda-linux-gnu-c++`` (the prefix's own g++)
+outright, so an exported ``CXX`` does not reach the model build, and without that
+directory on ``PATH`` it fails with ``make: x86_64-conda-linux-gnu-c++: command not
+found`` (observed 2026-11-30 with ``$VERILATOR`` set alone). The MiniTPU harness
+(``examples/minitpu/harness/rtl.py``) does the same.
 
 **validate_rtl reads --json-only.** As submitted, the PR elaborated the RTL
 with ``verilator --xml-only``; Verilator 5.052 no longer has that option

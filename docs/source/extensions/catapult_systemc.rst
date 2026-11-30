@@ -89,8 +89,8 @@ different module.
 Two caveats: this is a **SystemC-path** artifact, so what it demonstrates is that the *hardware* is
 unobjectionable, not that the C++ path emits it; and "Allo refuses to hand out both ports" is a
 frontend/IR restriction common to both paths (see the classification below). The multi-client
-claim is read from source and comments, not from a run -- no SystemC library or MatchLib exists on
-``ace-01``, so nothing here was csim'd or synthesized.
+claim is read from source and comments, not from a run -- no SystemC library or MatchLib existed on
+``ace-01``, where this was written, so nothing here was csim'd or synthesized.
 
 What the C++ Path Can and Cannot Express
 ----------------------------------------
@@ -256,8 +256,8 @@ A second simulator: Xcelium
 ``REPRO.sh`` uses it with ``RUNNER=run_mulacc_xrun.sh``. It unsets ``LD_PRELOAD``, defaults
 ``CDS_LIC_FILE`` to ``5280@en-license-05.coecis.cornell.edu``, finds ``xrun`` at
 ``/opt/cadence/XCELIUM2403/tools.lnx86/bin/xrun`` (override with ``XRUN``), and resolves Catapult
-library cells from ``$MGC_HOME/pkgs/siflibs``. Xcelium is installed on zhang-21, **not** on
-``ace-01`` (see ``dev/toolchains.rst``).
+library cells from ``$MGC_HOME/pkgs/siflibs``. Xcelium is installed on zhang-21; ``ace-01``, the
+earlier development host, never had it (see ``dev/toolchains.rst``).
 
 On zhang-21 with Xcelium 24.03 (``710ab138``, 2026-09-18), **all 75 cases in**
 ``dev/records/systemc/rtlsim/results.txt`` **reproduce**: ``pe_stream`` and ``pe_channel``
@@ -415,8 +415,8 @@ CT0=14991, CT1=14991, MT=16180 at Catapult 2024.2, ``nangate-45nm_beh``, 500 MHz
   lockstep is missing and the correct window is 2 cycles wide. The spike's first deliverable is
   that test passing under Catapult's own scheduler, not a TPU. A second, independent reason to want
   the tool: it gives **ASIC PPA**, and the Gemmini comparison (:doc:`/designs/gemmini_comparison`)
-  is cycles-only today. No SystemC library or MatchLib exists on ``ace-01``, so csim cannot run
-  there for any design, which is itself part of why the move is worth making.
+  is cycles-only today. No SystemC library or MatchLib existed on ``ace-01``, the host in use when
+  this was written, so csim could not run there for any design, which is itself part of why the move is worth making.
 - **The CIRCT path is not currently reproducible in this checkout.** Its clone
   (``externals/circt``, 2.3 GB with its build tree) was deleted on 2026-09-18 in the pre-migration
   cleanup. It was untracked, not a submodule, and referenced by nothing. The pin survives only

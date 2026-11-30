@@ -28,9 +28,11 @@ reference architecture we benchmarked against".
 
 *Corrected 2026-10-01: earlier text called MiniTPU another engineer's machine.
 It has the same owner as this project, and is the design target (README).*
-Its source is ``~/core/minitpu`` (live, pinned for this project at
-``b3ba0a4d``) and ``~/core/npu`` (read by an earlier pass, now empty), and
-neither travels to zhang-21. This records what we
+Its source was read on ace-01 at ``~/core/minitpu`` (pinned for this project at
+``b3ba0a4d``) and ``~/core/npu`` (read by an earlier pass, now empty); the
+``~/core/...`` paths below are that history. Today the one clone, read-only at
+the same pin, is ``$MINITPU_HOME`` (default ``/scratch/sk3463/minitpu`` on
+zhang-21; ``dev/toolchains.rst``). This records what we
 *found* about a reference architecture we benchmarked against, because the
 findings outlive the tree. Everything was read-only. Distilled from two rescued
 scratchpad reports; *(verified)* means re-checked against ``~/core/minitpu`` on
@@ -206,7 +208,7 @@ role ``NUM_SUBLANES`` plays in addressing -- see the VMEM correction below.
 |               | the VPU. **Not an exactness guarantee**: per MiniTPU's owner, only the first     |
 |               | term is exact (via a zero bypass) and every later add rounds.                    |
 |               | Their arithmetic semantics are documented by them at                             |
-|               | ``core/minitpu/docs/ARITHMETIC.md``, which is the source of record.              |
+|               | ``docs/ARITHMETIC.md`` in the MiniTPU clone, which is the source of record.      |
 +---------------+----------------------------------------------------------------------------------+
 | Accumulator   | **24-bit float** per PE (sign + 8 exp + 15 frac, ``MXU_ACC_W``), not fixed       |
 |               | point. Subnormals are **enabled** here; both multipliers flush them and          |
