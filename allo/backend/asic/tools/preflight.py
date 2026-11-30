@@ -14,7 +14,8 @@ It checks:
 * ``mflowgen``, and that it is the pinned commit's 0.8.0 -- PyPI's 0.7.0 lacks the
   ``Node`` construct these constructor files use, and the failure it produces is
   confusing rather than clean
-* ``sv2v``, reporting the version, which is unpinned upstream
+* ``sv2v``, reporting the version and flagging drift from the validated one,
+  since sv2v is unpinned upstream
 * the vendored node library and ADK definition under ``allo/backend/asic``
 * the RTL directory and file list for the requested variant, under the export
   root given by ``--exports`` -- the flow is shared, neither the design nor its
@@ -78,6 +79,10 @@ def _repo_root():
 FLOW = os.environ.get("ALLO_ASIC_FLOW", os.path.dirname(HERE))
 REPO = _repo_root()
 MFLOWGEN_PIN = "aee0e5d640638bd38b44007d7258828eef66c641"
+# sv2v has no upstream pin. This is the version the 45 nm flow was validated
+# with (conda ucb-bar::sv2v, build h1234567_g87642c0); recorded so that drift
+# shows up in the report instead of silently changing results.
+SV2V_VALIDATED = "v0.0.10-0-g87642c0"
 
 ok, bad = [], []
 
@@ -123,7 +128,10 @@ def check_tools():
     if shutil.which("sv2v"):
         # Unpinned upstream: record whatever resolved, so a later run can tell
         # whether it changed. Only needed when normalize_rtl is True.
-        good("sv2v", run("sv2v", "--version") or "version unknown")
+        version = run("sv2v", "--version") or "version unknown"
+        if SV2V_VALIDATED not in version:
+            version += f" (validated: {SV2V_VALIDATED})"
+        good("sv2v", version)
     else:
         missing("sv2v not on PATH (needed only when normalize_rtl is True)",
                 "conda install ucb-bar::sv2v")
