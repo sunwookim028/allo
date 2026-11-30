@@ -1,0 +1,428 @@
+..  Copyright Allo authors. All Rights Reserved.
+    SPDX-License-Identifier: Apache-2.0
+
+##############################################################################
+Core fixes 5: one iteration's Wire outputs on one edge (D-6); wide integer
+literals (E-F1)
+##############################################################################
+
+:Date: 2026-10-08
+:Host: zhang-21
+:Branch: ``core-fixes-5`` (worktree ``scratch/wt-fix5``), from
+   ``origin/u1-pilot`` at ``0e6f950a`` (checkpoint 31: U4 track D landed); one
+   commit per fix, this record growing with each
+:Found by: U4 track D (D-6: ``dev/records/minitpu/u4_track_d_2026-10-08.rst``
+   section 4 and the findings table), U4 track E (E-F1:
+   ``u4_track_e_2026-10-08.rst``; repro ``tests/limits/new_wide_literal_shift.py``)
+:Decisions: README D-12 (a port's ``visible``; the amendment's "simulator,
+   csim and Catapult must agree, a regression test per link kind"), D-14
+   (unreset storage, unchanged here)
+:Bindings: the worktree's own ``mlir/build`` (Ninja; ``LLVM_DIR``/``MLIR_DIR``
+   under ``/work/shared/common/llvm-project-main/build-rhel8``; gcc-toolset-13
+   13.3.1; the ``allo`` env's python 3.12; ``scripts/build.sh``), 336 steps
+   clean, rebuilt after every C++ change
+:Tools: SystemC 2.3.3 and Catapult Ultra Synthesis 2024.2 (``nangate-45nm_beh``,
+   3.33 ns) through ``examples/minitpu/harness/env-zhang21.sh``; Verilator
+   5.052; MiniTPU at ``b3ba0a4d``, read only. Every Catapult job ran alone
+   (``flock`` on ``scratch/u4d/catapult.lock``), under ``ulimit -v 32000000``
+   and ``timeout 90m``; the longest took 1 min 45 s, the largest peak RSS was
+   902 MB
+
+Evidence files: ``core_fixes_5_2026-10-08/`` (``logs/d6/``, ``logs/ef1/``,
+``logs/impact/``; ``catapult/<build>/``: ``latency.json``, ``cycle.rpt.gz``,
+``run.tcl.gz``, ``SHA256SUMS.txt`` of ``kernel.cpp`` and ``concat_rtl.v``;
+``scripts/``).
+
+1. D-6: the server was read-first; the writer and reader saw rows one edge apart
+================================================================================
+
+**The finding as filed.** Track D's amended ``fetch:iram`` form
+(``forms/fetch_d12_packed.py``, ``U4D_BODY=amended``) matched MiniTPU on
+24,971 of 25,002 slots at shift 4. The 31 that differed were all
+``bundle_data``, all in the first cycles after a reset, and they were exactly
+the slots a write-first IRAM would get wrong. D-6 put the cause in the
+``registers`` server: "the server's pipeline samples the storage one c-step
+after the address". The task here was to make the server honour
+``visible=1``.
+
+**What the RTL shows** (``scripts/probe_fd12.py``: track D's own
+``u4d_check`` driver, built with ``--public-flat-rw``, printing the server's
+pins every cycle; track D's project ``scratch/u4d/fd12a_3p33.prj``, unchanged):
+
+* **The server is read-first.** ``iram_mem_0_run`` registers
+  ``v233 <= MUX(mem flops, v232)``, and ``iram_mem_0_wr`` writes the flops at
+  the same edge. On every cycle where the write pins and the read address
+  name the same row, the next ``q`` is the **old** word: 3 of 3
+  (``logs/d6/probe_trackd_fd12a_collisions.txt``).
+* **The writer was one row ahead of the reader.** In cycle 955 the loader's
+  write pins carry trace row 953 (``we=1, wa=0, wd=…cc41afe7``, the first
+  write after a reset). The fetch queue's ``c_rst`` Wire still carries row
+  952, which is in reset. One cycle later the queue leaves reset and reads
+  word 0, after that word was written: the new word
+  (``logs/d6/probe_trackd_fd12a_cycles_950_962.txt``). The driver's per-input
+  row counters agree on all 3,803 rows: ``src`` accepts ``xwe``/``xwa``/``xwd``
+  one row ahead of ``xrst``/``xpause``/``xflush``/``xraddr``/``xpop``
+  (``logs/d6/probe_trackd_fd12a_src_rows.txt``).
+* **Why: Catapult's schedule of ``src``.** ``src`` (the form's stimulus
+  adapter: array ports in, ``Wire`` channels out) pops each port and puts the
+  value to a ``Wire``, interleaved. Its pipelined loop was 2 c-steps, with
+  ``v1``/``v2``/``v3.Pop()`` in c-step 0 and ``v0``, ``v4``-``v7`` in c-step 1
+  (track D's own ``latency.json``, ``io``). Each ``sc_out`` write followed its
+  pop. So the loader's three Wires were registered one edge before the
+  queue's five. A writer that runs one row ahead of the reader is a
+  write-first memory on every same-row collision, and on nothing else. That
+  is why the write-first reference explained 31 of 31.
+
+So D-6 is not a server bug. It is a lowering gap in the SystemC flow: in a
+kernel that is not Wire-only, one iteration's ``Wire`` outputs were not
+published on one edge. Any Wire-linked composite fed by such a kernel is
+exposed, whatever memory it holds.
+
+**Confirming experiment** (``scripts/fetch_d12_packed_popsfirst.diff``: the
+form's ``src`` with all eight pops first, then all eight puts; same flags,
+``catapult/fd12a_popsfirst``): ``src``'s loop becomes 1 c-step with all eight
+pops in c-step 0, and the form matches at shift 3:
+**UNIT-MATCH 25,008/25,008, cycle for cycle, 0 stalls**.
+
+**Change** (``mlir/lib/Translation/EmitSystemC.cpp``: ``planWireDefer``,
+``emitWirePut``, ``emitAffineYield``, ``emitAffineFor``). A kernel that is
+not Wire-only (a ``Stream``, channel or array port, or a stream/channel op),
+whose ``Wire`` puts (comb outputs excluded) all sit in one top-level loop,
+gets the following:
+
+* one shadow per Wire it writes (``__wput_<port>``, starting at the port's
+  reset value 0), declared before the loop;
+* each put assigns the shadow;
+* at the end of every iteration (the loop's ``affine.yield``), after the
+  iteration's last handshake, each shadow is written to its port once.
+
+A Wire that is not written in an iteration keeps its value, as a register
+does. A kernel with puts outside one iteration loop is emitted as before.
+Wire-only kernels (one iteration is one edge already), the D-12 servers and
+owners among them, are unchanged. The rule is written in
+``docs/source/backends/systemc.rst`` (after the link table).
+
+The emitted ``src`` of the form, before and after
+(``logs/d6/fd12a_src_0_emission.diff``): eight ``vN.write(x)`` become
+``__wput_vN = x``, and eight ``vN.write(__wput_vN)`` follow the last pop.
+Nothing else in the design changes. (The other differences from track D's
+``kernel.cpp`` come from core-fixes-4, which is on ``u1-pilot`` and was not
+on track D's base: S-2's port order and the ``allo unreset process`` marker.)
+
+**Track D's command, re-run** (``U4D_BODY=amended u4d_run.sh fd12a_3p33 fetch
+form:fetch_d12_packed --inst iram --clock 3.33 --pipeline-all
+--unroll-nested``, the form unchanged; ``catapult/fd12a_3p33``, 81 s, 893 MB):
+``src`` is 1 c-step, all pops in c-step 0. The shift is now 3: two Wire hops
+and no extra skew. The extra row track D counted was ``src``'s split.
+
+.. list-table:: ``fetch:iram`` amended body (``f1_d12`` T-2 form), Catapult RTL in Verilator
+   :header-rows: 1
+
+   * - build
+     - verdict
+     - ``kernel.cpp`` / ``concat_rtl.v`` sha256
+   * - track D ``fd12a_3p33`` (before), shift 4
+     - UNIT-DIFF 24,971/25,002, 31 ``bundle_data`` (write-first)
+     - ``bd6249ff…`` / ``c4699864…``
+   * - core-fixes-5 ``fd12a_3p33`` (after), shift 3
+     - **UNIT-MATCH 25,008/25,008, CYCLE-FOR-CYCLE yes**, 0 stalls
+       (``logs/d6/d6_fd12a_3p33_shift3.log``)
+     - ``07bd24f3…`` / ``e45dadac…``
+   * - same build, shift 4 (track D's alignment)
+     - UNIT-DIFF 15,910/25,002 (the control outputs too: wrong alignment)
+     - as above
+   * - pops-first form, old emitter (the experiment), shift 3
+     - UNIT-MATCH 25,008/25,008, cycle for cycle
+     - ``e6287ad3…`` / ``c444701a…``
+
+**Regression test** ``tests/dataflow/test_compose_registers_write_first.py``.
+It reproduces the shape in small: ``src`` (track D's interleaving, one
+128-bit pop first) -> ``writer`` (owns ``m.w``) and ``reader`` (owns ``m.r``,
+latency 1) -> ``sink``, ``Wire`` channels, 8 unreset words. 64 rows, every row
+writes, and the read row equals the written row on 3 rows in 4 (46
+collisions). The reader puts ``(tag, q)`` together. Verdict: every ``q`` is
+the word as of before its row's write.
+
+* ``test_registers_read_first_simulator`` (Stream links) and
+  ``test_registers_read_first_csim`` (the declared Wire links; 64-bit words,
+  since the simulator's array ports stop at 64 bits): pass.
+* ``test_wire_puts_published_at_iteration_end``: the emitted ``src`` writes
+  each of its 8 Wires once, after its last pop, from a shadow; the Wire-only
+  ``writer``, ``reader`` and ``m_mem`` have no shadow.
+* ``test_registers_read_first_catapult_rtl``: opt-in
+  (``ALLO_TEST_CATAPULT=1``, Catapult and Verilator on PATH; 55 s). Every
+  kernel's loop is pipelined, built at 3.33 ns, and driven through track D's
+  ``CatapultRtl``.
+
+.. list-table:: The test's Catapult case (``logs/d6/test_*.log``, ``logs/d6/wf_check.txt``)
+   :header-rows: 1
+
+   * - bindings
+     - ``src`` schedule
+     - verdict (52 or 51 tagged pairs)
+     - ``kernel.cpp`` / ``concat_rtl.v`` sha256
+   * - before (HEAD's ``EmitSystemC.cpp``)
+     - 2 c-steps; ``v0``-``v2`` c-step 0, ``v3``-``v7`` c-step 1
+     - **FAILED**: 42/51 differ from read-first; 51/51 equal a write-first
+       memory (9/51 read-first: rows that do not collide)
+     - ``a292eb67…`` / ``1497d10e…``
+   * - after
+     - 1 c-step, all pops in c-step 0
+     - **passed**: 52/52 read-first
+     - ``951c8a1f…`` / ``81d91929…``
+
+So the property D-6 asked for -- a same-cycle read returns the old word on
+the simulator, in csim and on Catapult RTL -- holds, and the test fails
+without the fix. ``visible=k > 1`` needs no change: the server's lowering
+refuses any ``visible`` other than 1 (``compose.py``: "only visible=1 has a
+lowering"). The skew fixed here would have shifted every ``visible`` by the
+same row.
+
+**Unchanged** (``logs/d6/checks/``, local ``TMPDIR``):
+
+.. list-table::
+   :header-rows: 1
+
+   * - ``check`` (simulator / SystemC csim)
+     - result
+   * - ``fetch`` ``f1`` on ``iram`` / ``fq`` / ``fq_a8``
+     - UNIT-MATCH 25,026 / 112,864 / 126,871, both backends
+   * - ``fetch`` ``f1_d12``
+     - UNIT-MATCH 25,026/25,026, both backends
+   * - ``loop_ctrl`` ``l1_d12``
+     - UNIT-MATCH 527,446/527,446, both backends
+
+TinyTPU's emission hashes are unchanged (``logs/d6/tinytpu_hashes.txt``):
+TinyTPU has no ``Wire``. The SystemC/compose suites: 203 passed and 6 failed
+in the first run (``logs/d6/pytest/``). All 6 were ``TemporaryDirectory``
+cleanup errors, "Directory not empty", because ``TMPDIR`` was on NFS, where
+an open handle leaves ``.nfs`` files. Re-run with a local ``TMPDIR`` and this
+fix alone (``rerun_local_tmp.txt``): 12 passed, 1 skipped (the opt-in
+Catapult case). The full impact check is section 3.
+
+**Draft upstream issue text** (cornell-zhang/allo: the SystemC emitter is
+fork-only, so this is not filed upstream; it belongs in the fork's issue list
+with limitation 22, ``Wire`` semantics).
+
+   *Title:* SystemC: a kernel with stream/array ports writes one iteration's
+   ``Wire`` outputs on different clock edges
+
+   In a kernel that is not Wire-only (it pops array or stream ports), Catapult
+   2024.2 may pipeline the loop over several c-steps and place each ``sc_out``
+   write in the c-step of the handshake read before it. A stimulus kernel
+   that pops 8 array ports and puts each to a ``Wire``, interleaved, ran 2
+   c-steps: 3 Wires were registered one edge before the other 5. Downstream,
+   two owners of one D-12 memory then saw rows one edge apart, and every
+   same-row read returned the word being written (a write-first memory,
+   though the server is read-first on the RTL). The fix publishes each
+   iteration's Wire outputs together, from shadows, after the iteration's
+   last handshake: the loop is 1 c-step and a 25,008-slot trace matches the
+   reference RTL cycle for cycle.
+
+2. E-F1: an untyped integer literal was always ``int32``
+========================================================
+
+**Before.** ``TypeInferer.visit_Constant`` typed every int literal ``int32``,
+and a global int too (``visit_Name``). ``shift_rule(Int32, Int32)`` is
+``Int32``, so a literal expression was computed at 32 bits, and the builder
+materialised every untyped constant as ``i32``. Measured on the bindings of
+this branch, at commit 1, with HEAD's Python (``logs/ef1/pretest_results.txt``:
+``tests/test_wide_literal.py`` run one test per process against that tree):
+
+* every wide case gave a wrong value, silently: ``x | (1 << 35)`` was ``x``;
+  ``x + (1 << 40)``, ``x + 1099511627776`` and ``x | BIG`` (a global
+  ``1 << 40``) all dropped the 2**40;
+* ``x + 0x80000000`` and ``x & 0xFFFFFFFF`` on a ``UInt(64)`` sign-extended
+  the 32-bit pattern;
+* ``y: UInt(64) = 1 << k`` with ``k = 35`` was 0;
+* ``x >= (1 << 35)`` **segfaulted** the ``llvm`` build, and
+  ``(x & (1 << k)) == (1 << k)`` did not finish in 120 s;
+* ``Int(64)`` gave the same wrong values;
+* the limits repro printed ``REPRODUCES``.
+
+**Change** (``allo/ir/infer.py``, the ``E-F1`` block and its calls in
+``visit_Constant``, ``visit_Name``, ``visit_UnaryOp``, ``visit_BinOp``,
+``visit_Compare``, ``visit_AugAssign``, ``visit_Assign``,
+``visit_AnnAssign``; ``allo/ir/builder.py``, ``build_folded_literal`` called
+from ``build_Constant``, ``build_Name``, ``build_UnaryOp``, ``build_BinOp``).
+Rules 1-3 below are chosen so that **a literal whose value is a 32-bit
+pattern keeps today's typing next to operands of at most 32 bits**:
+
+1. **Fold.** A literal expression is int literals and global ints (not
+   shadowed by a local) under ``+ - * << >> | & ^`` and unary ``- + ~``
+   (``/``, ``//``, ``%``, ``**`` excluded: their Allo semantics differ from
+   Python's). It is evaluated in Python. If its value lies outside
+   ``[-2**31, 2**32)`` it becomes one ``arith.constant`` of its minimal
+   width: ``UInt(n)`` for a non-negative value, ``Int(n + 1)`` for a negative
+   one.
+2. **Context.** Next to an integer operand wider than 32 bits (``| & ^ + -
+   *``, the comparisons, augmented assignment), or as the value of such a
+   target, two kinds of literal take that operand's type: a literal in
+   ``[2**31, 2**32)``, and the literal on the left of a shift by a
+   non-constant amount. This reaches inside an expression of literals, so in
+   ``x & ((1 << k) - 1)`` the shift under the ``-`` takes the type too (the
+   pattern in ``template/sequencer.py``).
+3. **Refuse.** A folded literal stored into an integer variable, array
+   element or target that it does not fit is refused, naming the expression
+   (``integer literal `1 << 70` = … does not fit `y` of type ui64``). This
+   includes ``y: uint32 = 1 << 35``, which was silently 0 or poison before.
+   ``customize`` reports it and exits, as it does every front-end error
+   (limitations item C).
+
+**The one narrow-source change, judged intended.** Allo types ``int32 ±
+int32`` as ``Int(33)``. Next to that, ``0xFFFFFFFF`` now takes rule 2: it is
+the number 4,294,967,295 (``arith.constant 4294967295 : i33``), not ``-1``
+sign-extended. The int32 result is unchanged bit for bit (a truncation
+follows). A result kept wider than 32 bits is the masked value, which is what
+the source says; before, it was E-F1's sign-extension
+(``test_pattern_literal_next_to_int33``).
+
+**Narrow code unchanged** (``logs/ef1/narrow_ir/``): ten kernels, the same
+IR text before and after the change. They cover:
+
+* shifts, ``|`` ``^``, masks ``0xFFFFFFFF`` / ``0x80000000`` / ``1 << 31`` on
+  ``uint32``, and ``== 0xFFFFFFFF`` on ``int32``;
+* ``uint8 + 300``, ``int8 & -2``, global ints, index arithmetic, ``1 << k``
+  on ``int32``, and ``|=`` / ``+=`` on ``uint16``;
+* small literals next to a ``UInt(64)``.
+
+``test_narrow_ir_unchanged`` holds one such kernel's arith lines against the
+pre-change text. TinyTPU's emission hashes are unchanged (section 3).
+
+**Tests** ``tests/test_wide_literal.py`` (30). The limits repro now prints
+``FIXED`` and stays a repro; its two cases (``llvm``, simulator) are also a
+test.
+
+.. list-table:: ``tests/test_wide_literal.py``, before (HEAD's Python) -> after
+   :header-rows: 1
+
+   * - group
+     - before
+     - after
+   * - 18 wide cases (``UInt(64)``/``Int(64)``: shift, or, and, add, compare,
+       target, variable shift, mask, global, ``|=``, array store, ``~``)
+     - 16 wrong values, 1 segfault (``cmp_shift``), 1 timeout
+       (``cmp_eq_var_shift``)
+     - **18 pass**
+   * - 6 narrow value cases + narrow IR golden
+     - 7 pass
+     - **7 pass** (unchanged)
+   * - ``int32 - int32`` masked by ``0xFFFFFFFF`` into ``Int(64)``
+     - fail (sign-extended)
+     - **pass**
+   * - 3 refusals (``1 << 70`` into ``UInt(64)``, ``1 << 35`` into ``uint32``,
+       ``1 << 64`` into a ``UInt(64)`` array)
+     - fail (accepted silently)
+     - **pass** (refused, naming the expression)
+   * - the limits repro (``llvm`` and simulator)
+     - fail
+     - **pass**
+
+**Broad suites, before -> after** (``logs/ef1/broad/``,
+``scripts/broad.sh``). Every top-level ``tests/*.py`` and ``tests/dataflow``
+(AIE excluded: it needs the AIE toolchain), csim included, local ``TMPDIR``.
+Run on HEAD's Python and on the change, with the same bindings. Before: 867
+passed, 61 failed, 15 skipped (31 min). After: 897 passed, 61 failed, 15
+skipped (31 min). **No test changed outcome** (``jdiff.txt``); the 30 extra
+passes are ``tests/test_wide_literal.py``. The 61 failures are identical on
+both trees (``failed_pre.txt`` == ``failed_post.txt``): Vitis, ``test_verify``
+and dataflow HLS-flow tests that fail on this host before any change.
+
+3. Impact check (working tree = commit 2's code, on ``3e4394c5``; ``logs/impact/``)
+===================================================================================
+
+Run by ``scripts/impact.sh`` under ``env-zhang21.sh``, with the conda python
+by path, ``PYTHONPATH`` = the worktree, ``OMP_NUM_THREADS=8`` and a local
+``TMPDIR``.
+
+.. list-table::
+   :header-rows: 1
+
+   * - gate
+     - result
+   * - TinyTPU emission hashes
+     - **unchanged**: ``vhls`` ``6bc774bc9d97f0e7…`` (166,563 B), ``catapult``
+       ``ade1ab5dfd20d72a…`` (170,812 B), ``systemc`` ``06d365336c307ffc…``
+       (267,151 B). No literal widened: TinyTPU's literals are 32-bit patterns
+       next to int8/int32 operands, and it has no ``Wire``
+   * - ``tests/dataflow/test_df_unit.py``
+     - pass
+   * - ``pytest`` ``test_region_stateful``, ``test_systemc_*``,
+       ``tests/test_compose_*``, ``tests/dataflow/test_compose_*`` (with
+       ``port_latency``, ``registers_write_first``), ``test_stream_ports*``,
+       ``test_stream_flush``, ``tests/test_wide_literal.py``
+     - **232 passed, 1 skipped** (the opt-in Catapult case; 7 min 30 s; csim
+       included)
+   * - ``tests/limits/new_wide_literal_shift.py``
+     - **FIXED** (was REPRODUCES)
+   * - ``examples/tinytpu/gen_isa.py --check``
+     - ISA OK
+   * - ``TPU_MAXDIM=16 stress_isa.py``
+     - STRESS OK 492/492
+   * - ``python -m examples.minitpu.template.run_u3e``
+     - **U3E-GATE OK** (50 s)
+   * - ``check fetch`` ``f1`` on ``iram`` / ``fq`` / ``fq_a8``, ``f1_d12``;
+       ``check loop_ctrl`` ``l1_d12``; simulator and SystemC csim
+     - UNIT-MATCH 25,026 / 112,864 / 126,871 / 25,026; 527,446; both backends
+       (as before)
+   * - ``examples/minitpu/rtl/reproduce.sh --all`` (Verilator 5.052)
+     - **52/52 drains bit-identical** to ``tb_kernel_image``, **cycles equal
+       to the TB on 52/52** (149 s)
+   * - track D's ``fetch:iram`` amended form on Catapult RTL (section 1)
+     - UNIT-MATCH 25,008/25,008, cycle for cycle (was 24,971/25,002)
+   * - the new test's Catapult case (section 1)
+     - 52/52 read-first (before the fix: 51/51 write-first)
+
+**For the integrator.** Track D's record and ``u4_matrix.rst`` still list D-6
+as a server bug. It is closed here as a ``Wire``-timing gap in the SystemC
+emitter, and the fix changes the alignment of every Wire-linked composite fed
+by a kernel that is not Wire-only. Track D's ``--shift 4`` for this form is
+now ``--shift 3``. Any other track-D Wire composite whose stimulus kernel
+split across c-steps (``latency.json`` ``io`` with more than one c-step) will
+shift the same way when rebuilt. The landed ``fd12l`` body was not rebuilt:
+its 2,010 slots are T-2 (one register late), unrelated to D-6.
+
+4. Draft upstream issue text (E-F1; not filed)
+==============================================
+
+D-6's draft is in section 1 (fork-only: the SystemC emitter is the fork's).
+E-F1 is upstream-relevant: the same text compiles the same way in upstream
+Allo's front end (and in AMC's vendored Allo, track E's E-A4).
+
+   *Title:* Untyped integer literals are always ``int32``:
+   ``x | (1 << 35)`` on a 64-bit value silently loses the bit
+
+   ``TypeInferer.visit_Constant`` types every integer literal ``int32``, and
+   ``shift_rule(int32, int32)`` is ``int32``. So a literal expression is
+   computed at 32 bits, whatever it is combined with:
+
+   .. code-block:: python
+
+      def k(A: uint32[2], O: uint32[2]):
+          for i in range(2):
+              x: UInt(64) = A[i]
+              y: UInt(64) = x | (1 << 35)   # bit 35 stays clear
+              O[i] = y[32:64]               # [0, 0], want [8, 8]
+
+   The same happens to ``x + (1 << 40)``, to a lone ``1099511627776``, to a
+   global ``BIG = 1 << 40``, to ``y: UInt(64) = 1 << k`` with ``k >= 32``,
+   and to ``x + 0x80000000`` (sign-extended). There is no warning. One form,
+   ``x >= (1 << 35)``, segfaults the LLVM build. Proposal (implemented on
+   the fork, ``sunwookim028/allo`` branch ``core-fixes-5``):
+
+   1. fold a literal expression (literals and global ints under ``+ - * <<
+      >> | & ^``, unary ``- + ~``) whose value is not a 32-bit pattern to one
+      constant of its minimal width;
+   2. next to an operand or target wider than 32 bits, type a literal in
+      ``[2**31, 2**32)`` and the literal left of a shift by a variable
+      amount as that operand;
+   3. refuse a folded literal stored into an integer it does not fit, naming
+      the expression.
+
+   Literals that are 32-bit patterns next to operands of at most 32 bits keep
+   today's typing, so existing narrow code builds identical IR. One
+   deliberate exception: ``0xFFFFFFFF`` next to the 33-bit sum of two
+   ``int32`` is 4294967295, no longer ``-1``; the int32 result is the same.
+   Evidence: 18 wide cases wrong or crashing before and right after, the
+   narrow IR identical on ten kernels, and 928 other tests with unchanged
+   outcomes.
