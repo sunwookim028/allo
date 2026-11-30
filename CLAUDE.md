@@ -18,8 +18,8 @@ proposing work.
   milestones with the owner before starting the next one.
 - **Settle before building:** layout, integration status, design target and
   flow maturity are written down on `main` before design work starts (D-6).
-- **MiniTPU is the owner's design** (`~/core/minitpu`, pinned in
-  `dev/toolchains.rst`). It is built and validated unit by unit (D-7), never as a
+- **MiniTPU is the owner's design** (one read-only clone at `$MINITPU_HOME`,
+  default `/scratch/sk3463/minitpu`, pinned in `dev/toolchains.rst`). It is built and validated unit by unit (D-7), never as a
   single-shot full core.
 - **Pin every external dependency** by commit, version or checksum, stand-ins
   included, in the same commit that adds it (`dev/toolchains.rst`).
@@ -61,7 +61,8 @@ Dev notes (not published):
 
 ## Quick pitfalls
 
-- **`LLVM_BUILD_DIR`** — on zhang-21, `conda activate allo` sets it to the shared build `/work/shared/common/llvm-project-main/build-rhel8` (the one the bindings link against): **don't override it there**; `/home/sk3463/llvm-allo-6b09f739` no longer exists on zhang-21, and pointing at it gives `Unknown function <top>` from the simulator. The `/home` export below is ace-01's. Where the env sets nothing, the simulator asserts `LLVM_BUILD_DIR is not set`. `dev/toolchains.rst`.
+- **`LLVM_BUILD_DIR`** — `conda activate allo` sets it to the shared build `/work/shared/common/llvm-project-main/build-rhel8` (the one the bindings link against): **don't override it**; a wrong one gives `Unknown function <top>` from the simulator, and the old ace-01 paths (`/home/sk3463/llvm-allo-…`, `~/tools/llvm-allo/build`) do not exist on zhang-21. Where the env sets nothing, the simulator asserts `LLVM_BUILD_DIR is not set`. `dev/toolchains.rst`.
+- **Where files live** (zhang-21, 2026-11-30): tools under `~/tools/<tool>/` (the `sunwookim028/tools` recipes), run outputs only in `/scratch/sk3463/allo/<record-id>/`, worktrees in `~/work/scratch/wt-<name>`, nothing in `/home` or `/tmp`. `dev/repo_layout.md`.
 - **Scalar `@df.region()` args** — bare `int32` in `args=[...]` is **rejected** (PR #577); use `int32[1]` → `m_axi`.
 - **Region arg-order reordering**, **OMP segfault at exit**, one-process-per-MLIR-dump: see `docs/source/developer/pitfalls.rst`.
 - **CHIA loop** (`examples/tinytpu/chia_agent/`) spends real money on GCP: read `docs/source/extensions/chia.rst` first; paid runs go through `preflight.py` (CHIA2026 only, `CHIA_TOTAL_CAP_USD`), never commit `chia.env`, and run `test_harness.py` ($0) before any paid run.
@@ -69,8 +70,7 @@ Dev notes (not published):
 ## Environment
 
 ```bash
-conda activate allo
-export LLVM_BUILD_DIR=/home/sk3463/llvm-allo-6b09f739/build   # ace-01 only; on zhang-21 the env sets it
+conda activate allo   # sets LLVM_BUILD_DIR: don't export it
 export OMP_NUM_THREADS=8   # the simulator sizes its OpenMP team itself now (limitations item 11)
 ```
 
@@ -79,7 +79,7 @@ Golden test for the dataflow simulator:
 ```bash
 # `conda run` does not source the activate scripts, so export the env first.
 source $(conda info --base)/etc/profile.d/conda.sh && conda activate allo
-export OMP_NUM_THREADS=8   # + LLVM_BUILD_DIR on ace-01 only (above)
+export OMP_NUM_THREADS=8
 python tests/dataflow/test_df_unit.py
 python tests/dataflow/test_region_stateful.py
 ```
@@ -166,9 +166,13 @@ Kai Shao's ACT is cited, not copied: `docs/source/extensions/act.rst`.
 
 ## Working across servers
 
-Work is split across machines only to use the licences and toolchains each one
-already has -- Vitis and the simulator here, Design Compiler and mflowgen on the
-synthesis host, Catapult and Xcelium elsewhere. It is not a fork of the work.
+Since 2026-11-30 the project has **one development host, zhang-21**
+(`zhang-21.ece.cornell.edu`, RHEL 8.10): Vitis, the simulator, Catapult,
+Xcelium, Design Compiler and mflowgen are all there. Until then work was split
+across machines to use the licences each had (ace-01 for Vitis and the
+simulator, zhang-21 for Catapult, Xcelium and synthesis); that split is
+history, and records from it name their host. The rules below still hold for
+any second machine or any peer session.
 
 **The single point of sync is `sunwookim028/allo` `main`.** Every machine reads
 and writes there; results are committed, not messaged. A number that exists

@@ -24,22 +24,31 @@ Development Environment and Toolchains
 
 The environment every result in the fork's documentation was produced with:
 the conda environment, the LLVM/MLIR builds, the EDA tools on the development
-host, and the golden simulator tests. None of the tools below is installed by
-the repository, and the ``allo`` conda environment sets none of them.
+host, and the golden simulator tests. The development host is **zhang-21**
+(``zhang-21.ece.cornell.edu``, RHEL 8.10), the project's only one since
+2026-11-30; records older than that may name ``ace-01``, the earlier host
+(history below). Where files live on it is settled in ``dev/repo_layout.md``
+("Where files live on the development host"). None of the tools below is
+installed by the repository, and apart from ``LLVM_BUILD_DIR`` the ``allo``
+conda environment sets none of them.
 
 Environment
 -----------
 
-``LLVM_BUILD_DIR`` is **not** set by the conda environment -- neither
-``conda activate allo`` nor ``conda run`` sets it (verified 2026-09-17) -- and
-the simulator asserts ``LLVM_BUILD_DIR is not set`` without it. Export it
-explicitly (see ``docs/source/developer/pitfalls.rst``).
+On zhang-21, ``conda activate allo`` **does** set ``LLVM_BUILD_DIR``, to the
+shared build ``/work/shared/common/llvm-project-main/build-rhel8``
+(``activate.d/env_vars.sh``), which is also the build the bindings link
+against. **Do not export it**: a different build makes the simulator fail
+with ``RuntimeError: Unknown function <top>``, and the paths older docs and
+records export (``/home/sk3463/llvm-allo-6b09f739/build``,
+``~/tools/llvm-allo/build``) were ace-01's and do not exist here. Where the
+env sets nothing, the simulator asserts ``LLVM_BUILD_DIR is not set``
+(``docs/source/developer/pitfalls.rst``).
 
 
 .. code-block:: bash
 
-   conda activate allo
-   export LLVM_BUILD_DIR=/home/sk3463/llvm-allo-6b09f739/build   # the env does NOT set this
+   conda activate allo   # sets LLVM_BUILD_DIR; do not export it
 
    # OMP_NUM_THREADS no longer has to exceed the kernel-instance count: the
    # simulator now sets the OpenMP team size to the section count itself.
@@ -50,8 +59,9 @@ explicitly (see ``docs/source/developer/pitfalls.rst``).
 
 .. warning::
 
-   **The LLVM git history on this machine was deleted on 2026-09-24**, with the
-   owner's approval, to reclaim 12 GB on a ``/home`` that was 99 % full.
+   **History, ace-01:** **the LLVM git history on ace-01 was deleted on
+   2026-09-24**, with the owner's approval, to reclaim 12 GB on a ``/home``
+   that was 99 % full. The paths below are ace-01's; none exists on zhang-21.
 
    ``/home/sk3463/allo/externals/llvm-project`` and
    ``/home/sk3463/llvm-allo-6b09f739`` are now **plain directories, not git
@@ -75,7 +85,8 @@ Which bindings a worktree loads
 so it resolves only inside a checkout whose own ``mlir/`` has been built. In a
 fresh worktree it dangles -- and importing ``allo`` still works, because the
 editable install maps the name ``allo`` to one checkout and its finder answers
-the submodule from there. Measured 2026-09-22 in an unbuilt worktree:
+the submodule from there. Measured 2026-09-22 in an unbuilt worktree (on
+ace-01, so the paths are history; the mechanism is not):
 
 .. code-block:: text
 
@@ -122,68 +133,40 @@ Golden test for dataflow simulator
 
    # `conda run` does not source the activate scripts, so export the env first.
    source $(conda info --base)/etc/profile.d/conda.sh && conda activate allo
-   export LLVM_BUILD_DIR=/home/sk3463/llvm-allo-6b09f739/build OMP_NUM_THREADS=8
+   export OMP_NUM_THREADS=8   # LLVM_BUILD_DIR: set by the allo env
    python tests/dataflow/test_df_unit.py
    python tests/dataflow/test_region_stateful.py
 
-Toolchains on the development host
-----------------------------------
-
-Verified 2026-09-18 on the fork's development host (``ace-01``). None of this is installed by the repo, and
-the ``allo`` conda env sets none of it; a migration (e.g. to zhang-21) has to
-reproduce or re-point every row. The conda env, ``LLVM_BUILD_DIR`` and
-``OMP_NUM_THREADS`` are covered above and are not repeated here.
-
-+------------------------------------------------+---------------------------------------------+-------------------------------------------------+
-| Tool                                           | Location                                    | On ``PATH`` by default?                         |
-+================================================+=============================================+=================================================+
-| Vivado 2023.2 — ``vivado``, and the ``xsim``   | ``/opt/xilinx/Vivado/2023.2/settings64.sh`` | **Yes** — ``which xvlog`` already resolves to   |
-| trio ``xvlog``/``xelab``/``xsim``              |                                             | ``/opt/xilinx/Vivado/2023.2/bin/xvlog``, so the |
-|                                                |                                             | login profile sources ``settings64.sh``. Do not |
-|                                                |                                             | assume that on the new host.                    |
-+------------------------------------------------+---------------------------------------------+-------------------------------------------------+
-| Vitis HLS 2023.2                               | ``/opt/xilinx/Vitis_HLS/2023.2``            | **No.** ``which vitis_hls`` finds nothing;      |
-|                                                | (``settings64.sh`` present)                 | scripts source ``settings64.sh`` themselves —   |
-|                                                |                                             | ``examples/tinytpu/cosim.py``                   |
-|                                                |                                             | hardcodes the path in its ``VITIS`` constant.   |
-+------------------------------------------------+---------------------------------------------+-------------------------------------------------+
-| Verilator 5.051                                | ``VERILATOR_ROOT`` tree at                  | Yes. Leave ``VERILATOR_ROOT`` **unset** — the   |
-| (``devel rev vUNKNOWN-built20260904-2286359``) | ``~/.local/share/verilator``; driver at     | driver derives it and warns if an inconsistent  |
-|                                                | ``~/.local/bin/verilator``                  | one is exported.                                |
-+------------------------------------------------+---------------------------------------------+-------------------------------------------------+
-| Chipyard                                       | ``~/chipyard/env.sh``                       | No; ``source`` it. It ``conda activate``\ s     |
-|                                                |                                             | ``~/chipyard/.conda-env``, so it                |
-|                                                |                                             | **replaces** the ``allo`` env — source it in a  |
-|                                                |                                             | separate shell.                                 |
-+------------------------------------------------+---------------------------------------------+-------------------------------------------------+
-| Cadence Xcelium                                | —                                           | **Not installed here.** ``/opt/cadence`` does   |
-|                                                |                                             | not exist and no ``xrun`` is on ``PATH``;       |
-|                                                |                                             | ``/opt`` holds only ``xilinx`` among EDA        |
-|                                                |                                             | vendors. Earlier notes describing               |
-|                                                |                                             | ``/opt/cadence/XCELIUM2403`` and an             |
-|                                                |                                             | ``unset LD_PRELOAD`` workaround do not apply to |
-|                                                |                                             | this host. (:ref:`limitation-22`                |
-|                                                |                                             | cites Xcelium cosim results from elsewhere.)    |
-+------------------------------------------------+---------------------------------------------+-------------------------------------------------+
-
-Toolchains on zhang-21
-~~~~~~~~~~~~~~~~~~~~~~
+Toolchains on the development host (zhang-21)
+---------------------------------------------
 
 Surveyed read-only by the ``zhang21`` agent session on 2026-10-02, for hosting the
-MiniTPU unit ladder (README, D-7). Catapult, Xcelium and the licence variables
+MiniTPU unit ladder (README, D-7), and updated 2026-11-30 when zhang-21 became
+the only development host. Catapult, Xcelium and the licence variables
 are in ``dev/records/catapult_handoff/zhang21_inventory_2026-10-01.md``.
 
 - **Host:** RHEL 8.10, glibc 2.28, 64 cores. The system g++ is 8.5, too old for
   Verilator 5 ``--timing``; ``gcc-toolset-13`` (g++ 13.3.1,
   ``/opt/rh/gcc-toolset-13``) is available.
-- **allo checkout:** ``/work/shared/users/phd/sk3463/allo``. Its bindings are
-  current, built by ``reproduce.sh`` at ``c3de83f3``. Run scripts from the
-  physical path (``cd -P``), not through the ``/home/sk3463/work/allo``
-  symlink.
-- **Disk:** ``/work/shared/users`` is NFS with 9.4 TB free; put clones and
-  projects there. ``/scratch`` is local, 195 GB free. ``/home`` is full, so
-  avoid ``$HOME``.
-- **Verilator:** 5.052 installed 2026-10-02 (below).
+- **allo checkout:** ``~/work/allo`` (``~/work`` is a symlink to
+  ``/work/shared/users/phd/sk3463``), the main checkout, frozen except on an
+  explicit merge. Work happens in worktrees under ``~/work/scratch/wt-<name>``,
+  each with its own ``mlir/build``. Run scripts from the physical path
+  (``cd -P``), not through the symlink.
+- **Disk:** run outputs go only to the local ``/scratch/sk3463/allo/<record-id>/``
+  (400 GB local disk), one directory per dated record, deleted once the record
+  is on ``main``. ``/work/shared/users`` is NFS and holds checkouts, envs and
+  tools. ``/home`` has a 20 GB quota and holds no project files; ``/tmp``
+  holds nothing the project needs. ``dev/repo_layout.md`` has the full table.
+- **Tools:** kept as ``sunwookim028/tools`` prescribes, at ``~/tools/<tool>/``
+  (recipe repo; its env/build in git-ignored paths inside it): ``verilator``,
+  ``openram``, ``amc``, ``rtlgen``, ``llvm-allo``, ``gemmini``.
+- **Verilator:** 5.052 at ``~/tools/verilator/env/bin/verilator``;
+  ``source ~/tools/verilator/env.sh`` puts it on ``PATH`` and sets
+  ``$VERILATOR`` (below).
+- **MiniTPU:** one read-only clone at ``/scratch/sk3463/minitpu``, pinned at
+  ``b3ba0a4d`` (ISA ``v1``); ``$MINITPU_HOME`` overrides it. The harness's
+  Verilator builds go in its ignored ``.build/allo_harness/``.
 - **Vivado:** 2019.2, 2022.1, 2023.2 and 2024.2 under ``/opt/xilinx/Vivado``, and
   2026.1 under ``/opt/xilinx/2026.1``. All have the ``xczu7ev`` part. The 2026.1
   module sets ``XILINXD_LICENSE_FILE``; a licence checkout has not been tested.
@@ -192,36 +175,41 @@ are in ``dev/records/catapult_handoff/zhang21_inventory_2026-10-01.md``.
 - **LLVM_BUILD_DIR:** on this host ``conda activate allo`` *does* set it, to the
   shared build ``/work/shared/common/llvm-project-main/build-rhel8``
   (``activate.d/env_vars.sh``; llvm-project ``6b09f739``, Release,
-  ``clang;mlir;openmp``). That is also the build this checkout's bindings link
+  ``clang;mlir;openmp``; owned by another user, rebuilt if ever needed from the
+  ``llvm-allo`` tool recipe). That is also the build the bindings link
   against (``mlir/build/CMakeCache.txt``). **Do not export**
-  ``/home/sk3463/llvm-allo-6b09f739/build`` here: that directory no longer
-  exists on zhang-21 (already gone at 2026-10-01 22:41 EDT; who removed it is not
-  established, ``/home`` is full and was being cleaned that evening), and
+  ace-01's ``/home/sk3463/llvm-allo-6b09f739/build`` here: that directory is gone
+  from zhang-21 (already gone at 2026-10-01 22:41 EDT), and
   exporting it makes the simulator fail with ``Failed to create MemoryBuffer
   for .../libmlir_runner_utils.so`` followed by ``RuntimeError: Unknown
   function <top>``.
 
 Installed 2026-10-02
-^^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~~
 
 Both pinned installs of README D-8, by the ``zhang21`` session.
 
 **Verilator 5.052** (conda-forge ``verilator==5.052=py312pl5321h9d6c286_0``),
-in its own prefix so no shared env changes::
+in its own prefix so no shared env changes. Since 2026-11-30 that prefix is
+the ``verilator`` tool recipe's ``~/tools/verilator/env``; the recipe's
+``build.sh`` and ``scripts/verilator-setup.sh`` install the same spec::
 
-   ALLO_VERILATOR_HOME=/work/shared/users/phd/sk3463/tools/verilator scripts/verilator-setup.sh
-   eval "$(ALLO_VERILATOR_HOME=/work/shared/users/phd/sk3463/tools/verilator scripts/verilator-setup.sh --env)"
-   # -> Verilator 5.052 2026-09-05 rev conda-forge build (82 s; conda's package
-   #    cache is already on /work: .../miniconda3/pkgs)
+   ALLO_VERILATOR_HOME=~/tools/verilator/env scripts/verilator-setup.sh
+   source ~/tools/verilator/env.sh          # PATH and $VERILATOR
+   # -> Verilator 5.052 2026-09-05 rev conda-forge build (82 s on 2026-10-02;
+   #    conda's package cache is on /work: .../miniconda3/pkgs)
 
 Verilator compiles its generated C++ with the host g++; use ``gcc-toolset-13``
 (``scl enable gcc-toolset-13 -- bash -c '...'``). A ``--binary --timing``
-smoke test builds and runs with g++ 13.3.1. MiniTPU, cloned at
-``/work/shared/users/phd/sk3463/minitpu`` (``b3ba0a4d4fb69d39091c55f5f00d1f237082a4f1``):
+smoke test builds and runs with g++ 13.3.1. MiniTPU's own unit suite, run
+from the clone (``/scratch/sk3463/minitpu`` since 2026-11-30;
+``b3ba0a4d4fb69d39091c55f5f00d1f237082a4f1``; measured 2026-10-02 at the
+clone's earlier location):
 
 .. code-block:: text
 
-   $ scl enable gcc-toolset-13 -- bash -c 'export PATH=/work/shared/users/phd/sk3463/tools/verilator/bin:$PATH; bash tb/run_verilator_unit_suite.sh'
+   $ cd /scratch/sk3463/minitpu
+   $ scl enable gcc-toolset-13 -- bash -c 'source ~/tools/verilator/env.sh; bash tb/run_verilator_unit_suite.sh'
    PASS tb_copy_abi_v9 ... PASS tb_isa_conformance
    == unit suite complete: 14 testbenches          # 14/14 PASS, 80 s wall
 
@@ -230,10 +218,10 @@ Verilator **5.052** and needs it or a later 5.x: ``validate_rtl`` reads
 ``--json-only``, which replaced the ``--xml-only`` the PR was written against
 (gone in 5.052). The binary is ``RTLModule(verilator=...)``, else
 ``$VERILATOR``, else ``verilator`` on ``PATH``; the prefix above is not on
-``PATH``, so export
-``VERILATOR=/work/shared/users/phd/sk3463/tools/verilator/bin/verilator`` (or
-*append* its ``bin`` to ``PATH``: prepending shadows the ``allo`` env's
-``python``), and put ``gcc-toolset-13`` first on ``PATH`` with ``CXX`` pointing at
+``PATH`` by default, so export
+``VERILATOR=~/tools/verilator/env/bin/verilator`` (or *append* its ``bin`` to
+``PATH``: prepending, as ``env.sh`` does, shadows the ``allo`` env's
+``python`` -- the conda prefix ships one), and put ``gcc-toolset-13`` first on ``PATH`` with ``CXX`` pointing at
 its ``g++`` (the generated model and the transactor are C++17).
 ``docs/source/backends/rtl_module.rst`` ("On this fork").
 
@@ -265,12 +253,32 @@ put the repo on ``sys.path``), and only otherwise falls back to
 ``conda run -n allo`` -- the *other* env, with torch 2.10 and its activation
 banner.
 
+Until 2026-10: ace-01
+~~~~~~~~~~~~~~~~~~~~~
+
+ace-01 was the fork's development host until October 2026 (the 2026-09-18
+survey there is the source of what follows); it is history now, kept because
+records from it say "this host". What a reader of those records may need:
+
+- Verilator there was **5.051** (development commit ``228635918ed0``), in
+  ``~/.local`` (driver ``~/.local/bin/verilator``), not the pinned 5.052.
+- **No Catapult and no Xcelium** were installed there (``/opt`` held only
+  ``xilinx``), so every Catapult result before October 2026 was a handoff run
+  elsewhere; nothing from ace-01 was csim'd in Catapult or simulated in Xcelium.
+- Vivado / Vitis HLS 2023.2 were under ``/opt/xilinx``; Chipyard was
+  ``~/chipyard`` (its ``env.sh`` replaces the ``allo`` env).
+- ``LLVM_BUILD_DIR`` was exported by hand until 2026-10-31, as
+  ``/home/sk3463/llvm-allo-6b09f739/build``, later ``~/tools/llvm-allo/build``.
+
 hlslibs ``ac_types`` (no Catapult licence needed)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Catapult itself is not installed here, but its *data types* are open source,
-and that is enough to compile an emitted Catapult ``kernel.cpp`` with plain
-``g++``. This host has an hlslibs checkout (29.3.0) at::
+Catapult's *data types* are open source, and that is enough to compile an
+emitted Catapult ``kernel.cpp`` with plain ``g++`` on a host without Catapult.
+On zhang-21 Catapult is installed, so ``$MGC_HOME/shared/include`` serves
+once its module is loaded, and no ``~/.cache/allo/ac_types`` exists there
+(checked 2026-11-30). ace-01, which had no Catapult, had an hlslibs checkout
+(29.3.0) at::
 
     ~/.cache/allo/ac_types/include        # holds ac_int.h, ac_fixed.h, ac_std_float.h, ...
 
@@ -286,7 +294,7 @@ stage but skips the compile stage with a banner on stderr. Any script that
 produces a handoff should export ``ALLO_REQUIRE_AC_TYPES=1`` so the skip is a
 failure instead.
 
-There is also a 2016-vintage vendored copy at
+ace-01 also had a 2016-vintage vendored copy at
 ``~/chipyard/generators/nvdla/src/main/resources/hw/cmod/hls/include``. It is
 **not** a substitute: it has no ``ac_std_float.h``, so any kernel with an
 ``f32`` operand (which the emitter maps to ``ac_ieee_float<binary32>``) will
@@ -347,10 +355,11 @@ A row marked **unpinned** is an open defect.
      - 2023.2, by install path
      - this page
    * - Verilator
-     - 5.052, conda-forge build ``py312pl5321h9d6c286_0`` (the ladder's pin).
-       ace-01's ``~/.local/bin/verilator`` is an older build, development commit
-       ``228635918ed0`` ("5.051")
-     - ``scripts/verilator-setup.sh``
+     - 5.052, conda-forge build ``py312pl5321h9d6c286_0`` (the ladder's pin),
+       at ``~/tools/verilator/env``. ace-01 (history) had an older build,
+       development commit ``228635918ed0`` ("5.051")
+     - the ``verilator`` tool recipe (``~/tools/verilator``),
+       ``scripts/verilator-setup.sh`` (same spec)
    * - PyTorch (the TinyTPU walk-through)
      - ``torch==2.14.0`` CPU
      - ``examples/tinytpu/README.md``
@@ -377,9 +386,10 @@ A row marked **unpinned** is an open defect.
      - ``ATTRIBUTION.md``
    * - OpenRAM (zhang-21, the SRAM-macro path)
      - ``b2b069ce119d1488cbe6883b2240bceb5c7ce29a`` (``v1.2.48-41``, 2026-08-16),
-       cloned at ``/work/shared/users/phd/sk3463/tools/OpenRAM``; FreePDK45 as
+       at ``~/tools/openram/src`` (the ``openram`` tool recipe; ``source
+       ~/tools/openram/env.sh``); FreePDK45 as
        bundled with it (``technology/freepdk45``; no NCSU PDK, DRC/LVS off);
-       its conda env ``tools/envs/openram`` (Python 3.11.16, numpy 2.4.6,
+       its conda env ``~/tools/openram/env`` (Python 3.11.16, numpy 2.4.6,
        scipy 1.17.1, scikit-learn 1.9.1, ngspice 41) pinned by URL and md5 in
        ``dev/records/minitpu/asic_memories_2026-10-04/openram_env/``
      - ``dev/records/minitpu/asic_memories_2026-10-04.rst``
@@ -396,8 +406,8 @@ A row marked **unpinned** is an open defect.
        ``lc_shell`` W-2024.09-SP5-3 (``/opt/synopsys/lc/W-2024.09-SP5-3``; the
        W-2024.09 and V-2023.12 builds fail on this host's ``libkrb5``)
      - ``asic_memories_2026-10-04/scripts/memgen_spec.py``, ``dc/``
-   * - MiniTPU (``~/core/minitpu``)
-     - ``b3ba0a4d4fb69d39091c55f5f00d1f237082a4f1`` (2026-09-30)
+   * - MiniTPU (one clone, ``$MINITPU_HOME``, default ``/scratch/sk3463/minitpu``)
+     - ``b3ba0a4d4fb69d39091c55f5f00d1f237082a4f1`` (2026-09-30, ISA ``v1``)
      - README (design target)
    * - Python packages other than the above
      - **unpinned** (``requirements.txt`` has ranges or nothing; upstream practice)
@@ -406,7 +416,7 @@ A row marked **unpinned** is an open defect.
 Vitis binutils vs. glibc ``.relr.dyn``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Vitis 2023.2 ships binutils 2.37, which cannot read this system's glibc:
+Vitis 2023.2 ships binutils 2.37, which cannot read ace-01's glibc (history):
 ``unknown type [0x13] section '.relr.dyn'``, then ``cannot find libm.so.6``. Both
 the csim and the cosim link fail without it.
 
@@ -462,7 +472,7 @@ written for the TinyTPU instance
 The fix in tree is **not** a ``PATH`` override — it is a compiler-driver flag.
 ``examples/tinytpu/cosim.py`` sets ``LDFLAGS = "-B/usr/bin"`` and
 splices it into the generated Vitis script, pointing the driver at the system
-linker (2.42) while leaving the rest of the Vitis toolchain in place. Same
+linker (2.42 on ace-01) while leaving the rest of the Vitis toolchain in place. Same
 story in ``docs/source/designs/tinytpu_isa.rst``. Any new Vitis flow needs the
 equivalent.
 
@@ -490,11 +500,16 @@ LLVM/MLIR builds and worktrees
 One LLVM build, at the pinned revision
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Since 2026-09-19 there is **one** LLVM/MLIR build that matters:
-``/home/sk3463/llvm-allo-6b09f739/build`` (LLVM ``22.0.0git`` at ``6b09f739``), the
-revision ``main`` pins for ``externals/llvm-project``. ``LLVM_BUILD_DIR`` points
-at it, and every worktree's ``mlir/build`` is configured against it. ``git
-status`` on ``main`` is clean: the submodule checkout is at the pin.
+There is **one** LLVM/MLIR build that matters: on zhang-21 the shared
+``/work/shared/common/llvm-project-main/build-rhel8`` (LLVM ``22.0.0git`` at
+``6b09f739``), the revision ``main`` pins for ``externals/llvm-project``.
+``LLVM_BUILD_DIR`` points at it, and every worktree's ``mlir/build`` is
+configured against it. It belongs to another user; the recipe that rebuilds it
+at the same pin is ``~/tools/llvm-allo`` (``fetch.sh``, ``build.sh``). On
+ace-01 (history) it was ``/home/sk3463/llvm-allo-6b09f739/build`` from
+2026-09-19 until that build directory was deleted on 2026-10-04, then the
+recipe's ``~/tools/llvm-allo/build``. ``git status`` on ``main`` is clean: the
+submodule checkout is at the pin.
 
 Before that date the submodule checkout was deliberately left at ``040a6419``
 (LLVM 23), because the ``chia-codesign`` worktree linked against an in-tree
@@ -553,7 +568,7 @@ Rules:
 1. A worktree's ``allo/_mlir`` symlink target must be **relative** and must stay
    inside that worktree. ``main``'s is correct; copy that shape.
 2. Each worktree gets its own LLVM/MLIR build directory, or they share a
-   read-only external one (like ``llvm-allo-6b09f739``) that **neither** worktree's
+   read-only external one (like the shared ``build-rhel8``) that **neither** worktree's
    ``externals/`` can be checked out from under.
 3. Never run a build in worktree A that names a path under worktree B in
    ``LLVM_DIR``/``MLIR_DIR``. Checking out a branch in B then silently changes A's

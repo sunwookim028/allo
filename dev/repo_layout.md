@@ -626,3 +626,55 @@ defines `test_single_systolic()` with `MODE = "csyn"` -- moving it under
 `tests/` would have pytest collect a function that needs Vitis. The honest
 answer is that it should probably not be in the repository at all, which is a
 deletion question for the owner and not a move to make unasked.
+
+## Where files live on the development host (zhang-21, 2026-11-30)
+
+Settled by the owner on 2026-11-30. zhang-21 (`zhang-21.ece.cornell.edu`,
+RHEL 8.10) is the project's main and only development host; ace-01, the
+earlier one, is history, and records made there say so. Four rules:
+
+1. **`/opt` and `/work/shared/common` hold only what is too large to keep per
+   user or needs a licence.** Vendor EDA lives under `/opt`. The shared LLVM
+   build `/work/shared/common/llvm-project-main/build-rhel8` is the one the
+   `allo` env's `LLVM_BUILD_DIR` names and the bindings link against; it is
+   owned by another user (`hc676`), and if it ever has to be rebuilt, the
+   recipe is the `llvm-allo` tool repo.
+2. **Tools follow `sunwookim028/tools`** (`~/tools/README.md`): one tool = one
+   private recipe repo under `sunwookim028/`, a submodule of `tools`, inputs
+   pinned by version and checksum, downloads/envs/builds in git-ignored paths
+   inside the recipe repo. Docs and scripts write `~/tools/<tool>/...` (in
+   Python, `os.path.expanduser`), never the physical path. Today:
+   `~/tools/verilator` (5.052, `env/bin/verilator`; `source
+   ~/tools/verilator/env.sh` sets `PATH` and `$VERILATOR`), `~/tools/openram`
+   (`b2b069ce`, `src/`, `env/`, `env.sh`), `~/tools/amc` (`amc-dialect`
+   `fe60c121`), `~/tools/rtlgen` (Kai Shao's allo `13b55a63`),
+   `~/tools/llvm-allo` (recipe only; zhang-21 uses the shared build above),
+   `~/tools/gemmini` (pinned source copy).
+3. **Temporary outputs go on the local disk only**, in
+   `/scratch/sk3463/allo/<record-id>/`: one directory per dated record, named
+   by that record, deleted once the record is on `main`; a periodic sweep
+   removes the directories of merged records. Worktrees stay under
+   `~/work/scratch/wt-<name>`, one per live branch, removed with the branch
+   (the owner's own is `~/work/scratch/ace-demo`). `/home` (20 GB quota) holds
+   no project files; `/tmp` holds nothing the project needs.
+4. **MiniTPU has exactly one clone on the host**, read-only, pinned at
+   `b3ba0a4d` (ISA `v1`): `/scratch/sk3463/minitpu` (remote
+   `sunwookim028/minitpu-tmp`); `$MINITPU_HOME` overrides. The harness's
+   Verilator builds of it go in that clone's ignored `.build/allo_harness/`,
+   so they are on local scratch by construction.
+
+| Location | What it holds |
+| --- | --- |
+| `/opt` | Vendor EDA (Xilinx, Siemens/Catapult, Cadence, Synopsys), licence-bound. Read only. |
+| `/work/shared/common` | Shared, too-large-per-user builds; for this project only `llvm-project-main/build-rhel8` (owner `hc676`). Read only. |
+| `~` | Dotfiles and licence files only, plus two symlinks: `~/work` -> `/work/shared/users/phd/sk3463/`, `~/tools` -> `~/work/tools`. |
+| `~/work/allo` | The main checkout. Frozen except on an explicit merge by the owner. |
+| `~/work/envs/miniconda3` | Conda: envs `allo`, `allo-sc`, `allo-torch214`. Specs go in the fork's `envs/` (on `main` since 2026-10-31: `allo` only, one file per host; `allo-torch214` is recorded in `dev/toolchains.rst`). |
+| `~/work/tools` | The `sunwookim028/tools` clone (rule 2). |
+| `~/work/scratch/wt-*`, `~/work/scratch/ace-demo` | Worktrees, one per live branch; `ace-demo` is the owner's. |
+| `/scratch/sk3463/minitpu` | The one MiniTPU clone (rule 4). |
+| `/scratch/sk3463/allo/<record-id>/` | Run outputs, one directory per dated record (rule 3). Local disk, 400 GB. |
+| `/tmp` | Nothing. |
+
+Not project-owned, though on the same disks: personal directories under
+`~/work` (`opt/`, `projects/`, `.cache/`).

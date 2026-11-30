@@ -98,16 +98,28 @@ the tip of ``upstream/main``.
 Checkouts on this host
 ----------------------
 
-**One checkout, ``~/allo``, on ``main``.** It holds the repository (every
-worktree's ``.git`` points into it) and its own ``mlir/build``, rebuilt with
-``ninja -C mlir/build`` after a pull that touches ``mlir/``. Other long-lived
-paths: ``~/llvm-allo-6b09f739`` (``LLVM_BUILD_DIR``) and ``~/chia-ortools``
-(``scripts/act-test-recipe.sh``). ``chia.env`` lives only in ``~/allo``
-(gitignored, mode 600). Keep a backup of it outside the repository, never
-under a name ``.gitignore`` does not match.
+The host is zhang-21 (since 2026-11-30 the only one; ``dev/repo_layout.md``,
+"Where files live on the development host", has the full table).
 
-Feature work goes in a worktree, ideally in the session's scratch directory,
-and the worktree is removed when its branch merges. Before removing one:
+**One checkout, ``~/work/allo``, on ``main``** (``~/work`` is
+``/work/shared/users/phd/sk3463``). It holds the repository (every
+worktree's ``.git`` points into it) and its own ``mlir/build``, rebuilt with
+``ninja -C mlir/build`` after a pull that touches ``mlir/``; it is frozen
+except on an explicit merge by the owner. Other long-lived paths: the shared
+LLVM build ``/work/shared/common/llvm-project-main/build-rhel8``
+(``LLVM_BUILD_DIR``, set by the ``allo`` env) and the tools under
+``~/tools/<tool>/``. ``chia.env`` lives only in the main checkout (gitignored,
+mode 600). Keep a backup of it outside the repository, never under a name
+``.gitignore`` does not match. On ace-01 (history) these were ``~/allo``,
+``~/llvm-allo-6b09f739`` and ``~/chia-ortools`` (retired 2026-10-31).
+
+Feature work goes in a worktree, ``~/work/scratch/wt-<name>``, one per live
+branch (the owner's own is ``~/work/scratch/ace-demo``), and the worktree is
+removed when its branch merges. Run outputs do not go in the worktree, nor in
+``/home`` or ``/tmp``: they go on the local disk in
+``/scratch/sk3463/allo/<record-id>/``, one directory per dated record (the
+record names it), deleted once the record is on ``main``; a periodic sweep
+removes the directories of merged records. Before removing a worktree:
 
 - ``git -C <wt> status`` is clean, and ``git rev-list HEAD --not --remotes``
   is empty. Push the branch if it is not.
