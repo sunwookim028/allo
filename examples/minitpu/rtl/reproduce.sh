@@ -11,7 +11,7 @@ source "$root/examples/minitpu/harness/env-zhang21.sh" >/dev/null 2>&1
 set -eu
 export PATH=/opt/rh/gcc-toolset-13/root/usr/bin:$PATH        # env-zhang21.sh puts Catapult's g++ 10.3 first
 export CXX=/opt/rh/gcc-toolset-13/root/usr/bin/g++
-export VERILATOR=${VERILATOR:-/work/shared/users/phd/sk3463/tools/verilator/bin/verilator}
+export VERILATOR=${VERILATOR:-$HOME/tools/verilator/env/bin/verilator}   # the verilator tool recipe
 export PYTHONPATH=$root OMP_NUM_THREADS=8
 "$ALLO_PYTHON" "$here/gen_shim.py" --check
 "$ALLO_PYTHON" "$here/run_kernel.py" "${@:---all}"

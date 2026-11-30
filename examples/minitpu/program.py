@@ -8,7 +8,7 @@ refuses a program it cannot prove legal.  This is the same idea at the model's
 granularity: ``assemble()`` emits the tape and ``check()`` refuses the three
 rules that the hardware does not enforce and that fail silently when broken.
 
-The rules, from ``~/core/minitpu``:
+The rules, from the pinned MiniTPU clone (``$MINITPU_HOME``):
 
 * **Port C exclusivity** (``vpu.sv:429-431``, ``asm.py:1052-1063``) -- one
   physical VREG read shared by the matrix stream engine and the store path.

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """An Allo dataflow model of MiniTPU's compute core.
 
-Component-for-component with the RTL at ``~/core/minitpu/src/core``, not
+Component-for-component with the RTL at ``src/core`` of the pinned MiniTPU
+clone (``$MINITPU_HOME``), not
 cycle-for-cycle.  Every kernel below is one named piece of that machine:
 
 ===========================  ====================================================
@@ -44,7 +45,7 @@ from allo.ir.types import bfloat16, float32, int32, int1, uint32, Stateful, Stre
 bf16 = ml_dtypes.bfloat16
 
 # ---------------------------------------------------------------------------
-# Geometry, all from ~/core/minitpu/src/core/vpu/vpu_pkg.sv
+# Geometry, all from $MINITPU_HOME/src/core/vpu/vpu_pkg.sv (the pinned clone)
 # ---------------------------------------------------------------------------
 DIM = 16  # NUM_LANES        (vpu_pkg.sv:25)  -- array edge, lanes per VREG row
 SUB = 4  # NUM_SUBLANES      (vpu_pkg.sv:28)  -- rows per VREG

@@ -34,7 +34,7 @@ import oracle  # noqa: E402  (M-R0's machinery: export, staging)
 import minitpu_rtl  # noqa: E402
 
 PASS_CHECK = "gemm_structured"   # the plan's "one looped GEMM": sim_kernel's --operands structured
-WORK = pathlib.Path(os.environ.get("MR1_WORK", "/work/shared/users/phd/sk3463/scratch/mr1_out/work"))
+WORK = pathlib.Path(os.environ.get("MR1_WORK", "/scratch/sk3463/allo/mr1/work"))  # local scratch
 
 
 @contextlib.contextmanager

@@ -273,8 +273,8 @@ def resolve_ncsim_root(configs=None):
     cand = cand.strip() if isinstance(cand, str) else cand
     if cand:
         # An EXPLICIT root is taken as given even when it does not exist here: the
-        # project is often generated on a machine without the tools (ace-01) and run
-        # on the licence host (zhang-21), and refusing would make that handoff
+        # project is often generated on a machine without the tools and run on
+        # the licence host, and refusing would make that handoff
         # impossible. Discovery below still insists on a real directory.
         if not os.path.isdir(cand):
             print(

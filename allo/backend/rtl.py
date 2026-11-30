@@ -752,6 +752,10 @@ class RTLModule(IPModule):
         perl = Path(binary).parent.parent / "lib/perl5/core_perl"
         if (perl / "FindBin.pm").exists():
             env["PERL5LIB"] = str(perl) + os.pathsep + env.get("PERL5LIB", "")
+        # A conda-forge Verilator's verilated.mk names the prefix's own
+        # compiler (x86_64-conda-linux-gnu-c++), which lives beside the binary.
+        # Append that directory so the build finds it without shadowing python.
+        env["PATH"] = env.get("PATH", "") + os.pathsep + str(Path(binary).parent)
         return binary, env
 
     def _rtl_command(self):

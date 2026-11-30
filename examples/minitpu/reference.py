@@ -3,7 +3,8 @@
 """Numerical reference for the MiniTPU model, in MiniTPU's own arithmetic.
 
 This is not an idealised GEMM. It reproduces the accumulation order and the
-rounding points that ``~/core/minitpu/docs/ARITHMETIC.md`` records, so that a
+rounding points that ``docs/ARITHMETIC.md`` in the pinned MiniTPU clone
+(``$MINITPU_HOME``) records, so that a
 mismatch against the Allo model means the model is wrong rather than that
 numpy is more accurate:
 

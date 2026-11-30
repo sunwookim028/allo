@@ -4,7 +4,10 @@
 #
 # Install the pinned Verilator used to run MiniTPU's RTL units as the reference
 # for Allo units (README, D-7, D-8): conda-forge verilator 5.052, one exact build,
-# in its own conda prefix, so the allo env is untouched.
+# in its own conda prefix, so the allo env is untouched. This is the same spec the
+# `verilator` tool recipe (sunwookim028/verilator, ~/tools/verilator: build.sh, env.sh)
+# installs, and its default prefix is that recipe's env/, so either one gives
+# ~/tools/verilator/env/bin/verilator (dev/toolchains.rst).
 #
 # Usage:
 #   scripts/verilator-setup.sh                # install into $PREFIX; print the env to export
@@ -16,7 +19,7 @@
 
 set -euo pipefail
 
-PREFIX="${ALLO_VERILATOR_HOME:-$HOME/.cache/allo/verilator}"
+PREFIX="${ALLO_VERILATOR_HOME:-$HOME/tools/verilator/env}"
 SPEC="conda-forge::verilator==5.052=py312pl5321h9d6c286_0"
 
 print_env() {

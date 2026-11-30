@@ -34,7 +34,6 @@ equality edge of the ``>=`` rule), ``bw`` (``TIMEOUT_CYCLES`` 0, as
 import hashlib
 import os
 import random
-import shutil
 import subprocess
 
 from examples.minitpu.harness import rtl
@@ -468,11 +467,11 @@ def _seed_vcd():
     with open(top, "w", encoding="utf-8") as f:
         f.write("`timescale 1ns/1ps\nmodule u4_seed_top;\n  tb_dma_bandwidth tb();\n"
                 f'  initial begin $dumpfile("{vcd}"); $dumpvars(0, tb.dut); end\nendmodule\n')
-    cmd = ([shutil.which("verilator") or "verilator", "--binary", "--timing", "--trace",
+    cmd = ([rtl._verilator(), "--binary", "--timing", "--trace",
             "-Wno-fatal", "-j", "8", "--top-module", "u4_seed_top", "--Mdir", d]
            + [os.path.join(home, s) for s in SEED_SOURCES]
            + [os.path.join(home, "tb", f"{SEED_TB}.sv"), top])
-    r = subprocess.run(cmd, cwd=home, env=dict(os.environ, CXX=rtl._cxx()),
+    r = subprocess.run(cmd, cwd=home, env=rtl.build_env(),
                        capture_output=True, text=True)
     exe = os.path.join(d, "Vu4_seed_top")
     if r.returncode != 0 or not os.path.exists(exe):

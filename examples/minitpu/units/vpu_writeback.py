@@ -31,7 +31,7 @@ from examples.minitpu.harness import ref_ctrl_wb as R
 from examples.minitpu.harness import rtl
 from examples.minitpu.harness.traces import rng_for
 
-M = "/work/shared/users/phd/sk3463/minitpu/"  # noqa: F841 (documentation of the source root)
+M = "$MINITPU_HOME/"  # noqa: F841 (documentation of the source root: the pinned clone)
 VPU_F = ["src/pkg/minitpu_config_pkg.sv", "src/core/vpu/vpu_pkg.sv",
          "src/core/vpu/vpu_word_array.sv", "src/core/vpu/vpu_dma_group.sv",
          "src/core/vpu/vpu_vmem_simd.sv", "src/core/vpu/vpu_regfile.sv",

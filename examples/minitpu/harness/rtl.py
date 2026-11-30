@@ -77,16 +77,38 @@ from dataclasses import dataclass, field
 import numpy as np
 
 
+DEFAULT_MINITPU_HOME = "/scratch/sk3463/minitpu"  # zhang-21 (dev/repo_layout.md)
+
+
 def minitpu_home():
-    """The pinned MiniTPU clone: ``$MINITPU_HOME``, else the known places."""
-    for p in (
-        os.environ.get("MINITPU_HOME"),
-        "/work/shared/users/phd/sk3463/minitpu",  # zhang-21 (README D-8)
-        os.path.expanduser("~/core/minitpu"),  # ace-01
-    ):
+    """The pinned MiniTPU clone: ``$MINITPU_HOME``, else the host's one clone."""
+    for p in (os.environ.get("MINITPU_HOME"), DEFAULT_MINITPU_HOME):
         if p and os.path.isdir(p):
             return p
-    raise RuntimeError("Set MINITPU_HOME to a MiniTPU clone at b3ba0a4d.")
+    raise RuntimeError(
+        f"No MiniTPU clone: set MINITPU_HOME to a clone at b3ba0a4d "
+        f"(default {DEFAULT_MINITPU_HOME})."
+    )
+
+
+def _verilator():
+    """``$VERILATOR``, else the pinned tool's env (``~/tools/verilator``), else PATH."""
+    if os.environ.get("VERILATOR"):
+        return os.environ["VERILATOR"]
+    pinned = os.path.expanduser("~/tools/verilator/env/bin/verilator")
+    if os.path.exists(pinned):
+        return pinned
+    return shutil.which("verilator") or "verilator"
+
+
+def build_env():
+    """The environment for a Verilator build: ``CXX`` set, and the binary's own
+    ``bin`` appended to ``PATH`` -- a conda-forge Verilator's ``verilated.mk``
+    names its prefix's ``x86_64-conda-linux-gnu-c++``, found only there.
+    Appended, not prepended, so the prefix's python shadows nothing."""
+    bindir = os.path.dirname(os.path.abspath(_verilator()))
+    path = os.environ.get("PATH", "")
+    return dict(os.environ, CXX=_cxx(), PATH=f"{path}{os.pathsep}{bindir}" if path else bindir)
 
 
 def _cxx():
@@ -497,7 +519,7 @@ def build(u, cache=None):
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, "driver.cpp"), "w", encoding="utf-8") as f:
         f.write(_wrapper(u))
-    verilator = shutil.which("verilator") or "verilator"
+    verilator = _verilator()
     cmd = (
         [verilator, "--cc", "--exe", "--build", "-Wno-fatal", "-O3"]
         + [f"+define+{d_}" for d_ in u.defines]
@@ -508,7 +530,7 @@ def build(u, cache=None):
         + [os.path.join(home, s) for s in u.sources]
         + [os.path.join(d, "driver.cpp"), "-CFLAGS", "-std=c++17 -O2"]
     )
-    env = dict(os.environ, CXX=_cxx())
+    env = build_env()
     r = subprocess.run(cmd, cwd=home, env=env, capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(exe):
         raise RuntimeError(

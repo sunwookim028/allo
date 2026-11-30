@@ -8,7 +8,8 @@
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate allo                      # sets LLVM_BUILD_DIR to the shared build
 module load catapult-2024                # MGC_HOME + licence variables
-export PATH="$MGC_HOME/bin:/opt/cadence/XCELIUM2403/tools.lnx86/bin:/work/shared/users/phd/sk3463/tools/verilator/bin:$PATH"
+export PATH="$MGC_HOME/bin:/opt/cadence/XCELIUM2403/tools.lnx86/bin:$PATH:$HOME/tools/verilator/env/bin"
+export VERILATOR="$HOME/tools/verilator/env/bin/verilator"   # appended above: its env ships a python
 export ALLO_PYTHON="$CONDA_PREFIX/bin/python"
 unset LD_PRELOAD
 export OMP_NUM_THREADS=8

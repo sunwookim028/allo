@@ -38,9 +38,12 @@ sys.dont_write_bytecode = True
 
 HERE = pathlib.Path(__file__).resolve().parent
 PIN = "b3ba0a4d4fb69d39091c55f5f00d1f237082a4f1"
-CLONE = pathlib.Path("/work/shared/users/phd/sk3463/minitpu")
-WORK = pathlib.Path("/work/shared/users/phd/sk3463/scratch/mr0")
-VERILATOR_BIN = pathlib.Path("/work/shared/users/phd/sk3463/tools/verilator/bin")
+# The host's one MiniTPU clone, the run directory on local scratch and the pinned Verilator
+# (dev/repo_layout.md, "Where files live"); each is overridable from the environment.
+CLONE = pathlib.Path(os.environ.get("MINITPU_HOME", "/scratch/sk3463/minitpu"))
+WORK = pathlib.Path(os.environ.get("MR0_WORK", "/scratch/sk3463/allo/mr0"))
+VERILATOR_BIN = (pathlib.Path(os.environ["VERILATOR"]).parent if os.environ.get("VERILATOR")
+                 else pathlib.Path(os.path.expanduser("~/tools/verilator/env/bin")))
 GCC_BIN = pathlib.Path("/opt/rh/gcc-toolset-13/root/usr/bin")
 ROUND = re.compile(r"KERNEL_IMAGE_ROUND round=0 status=(\w+) cycles=(\d+) bundles=(\d+) "
                    r"launch_status=0x([0-9a-fA-F]+)")

@@ -21,7 +21,6 @@ come after the last edge).
 import hashlib
 import os
 import re
-import shutil
 import subprocess
 
 from examples.minitpu.harness import rtl
@@ -46,14 +45,14 @@ def _build_and_run(tb, sources):
             f"module u2_seed_top;\n  {tb} tb();\n"
             f'  initial begin $dumpfile("{vcd}"); $dumpvars; end\nendmodule\n'
         )
-    verilator = shutil.which("verilator") or "verilator"
+    verilator = rtl._verilator()
     cmd = (
         [verilator, "--binary", "--timing", "--trace", "-Wno-fatal", "-j", "8",
          "--top-module", "u2_seed_top", "--Mdir", d]
         + [os.path.join(home, s) for s in sources]
         + [os.path.join(home, "tb", f"{tb}.sv"), top]
     )
-    env = dict(os.environ, CXX=rtl._cxx())
+    env = rtl.build_env()
     r = subprocess.run(cmd, cwd=home, env=env, capture_output=True, text=True)
     exe = os.path.join(d, "Vu2_seed_top")
     if r.returncode != 0 or not os.path.exists(exe):
