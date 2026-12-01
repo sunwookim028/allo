@@ -1,0 +1,223 @@
+# u1-pilot sync 7b raw results (2026-11-30, zhang-21). Branch b063c41a; compared with sync 7's branch side (9c2c98e5).
+
+## build
+BUILD branch EXIT 0 173s; second pass: [77/77] Linking CXX shared module tools/allo/_mlir/_mlir_libs/_mlir.cpython-312-x86_64-linux-gnu.so
+
+## host-setup.sh --show
+# host file: /home/sk3463/.config/allo/host.env (present)
+ALLO_TOOLS        /home/sk3463/tools                                           file     ok
+VERILATOR         /home/sk3463/tools/verilator/env/bin/verilator               file     ok
+MINITPU_HOME      /scratch/sk3463/minitpu                                      file     ok
+ALLO_SCRATCH      /scratch/sk3463/allo                                         file     ok
+LLVM_BUILD_DIR    /work/shared/common/llvm-project-main/build-rhel8            env      ok
+ALLO_PYTHON       /work/shared/users/phd/sk3463/envs/miniconda3/envs/allo/bin/python file     ok
+OPENRAM_HOME      /home/sk3463/tools/openram/src/compiler                      file     ok
+OPENRAM_TECH      /home/sk3463/tools/openram/src/technology                    file     ok
+MGC_HOME          /opt/siemens/catapult/2024.2/Mgc_home                        file     ok
+XILINX_VITIS_HLS  /opt/xilinx/Vitis_HLS/2023.2                                 file     ok
+XILINX_VIVADO     /opt/xilinx/Vivado/2023.2                                    env      ok
+XCELIUM_ROOT      /opt/cadence/XCELIUM2403                                     file     ok
+GCC_TOOLSET       /opt/rh/gcc-toolset-13                                       file     ok
+OMP_NUM_THREADS   8                                                            env      ok
+
+## host keys as the harness resolves them (nothing set by hand)
+MINITPU_HOME /scratch/sk3463/minitpu not-in-env
+VERILATOR /home/sk3463/tools/verilator/env/bin/verilator not-in-env
+ALLO_SCRATCH /scratch/sk3463/allo not-in-env
+LLVM_BUILD_DIR /work/shared/common/llvm-project-main/build-rhel8 env
+GCC_TOOLSET /opt/rh/gcc-toolset-13 not-in-env
+harness_cache /scratch/sk3463/allo/minitpu_harness_cache
+toolchain_id /work/shared/users/phd/sk3463/tools/verilator/env/bin/verilator
+Verilator 5.052 2026-09-05 rev conda-forge build
+/opt/rh/gcc-toolset-13/root/usr/bin/g++
+g++ (GCC) 13.3.1 20240611 (Red Hat 13.3.1-2)
+Copyright (C) 2023 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+/work/shared/users/phd/sk3463/tools/verilator/env/bin/x86_64-conda-linux-gnu-c++
+x86_64-conda-linux-gnu-c++ (GCC) 15.2.0
+Copyright (C) 2025 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+## emission hashes (sync 7b, then sync 7 branch)
+HASH vhls 6bc774bc9d97f0e7b9d97a25941296e463c73aa733c082f37eec1ff894b2ef95 166563
+HASH catapult ade1ab5dfd20d72af7d879f17819b6de513733cbfcdb885ca90a5fe8df88e038 170812
+HASH systemc 06d365336c307ffc16df3946dd52bcfc0e9fa8b604518cf0f7b6bb8ed78646b7 267151
+HASH vhls 6bc774bc9d97f0e7b9d97a25941296e463c73aa733c082f37eec1ff894b2ef95 166563
+HASH catapult ade1ab5dfd20d72af7d879f17819b6de513733cbfcdb885ca90a5fe8df88e038 170812
+HASH systemc 06d365336c307ffc16df3946dd52bcfc0e9fa8b604518cf0f7b6bb8ed78646b7 267151
+
+## gate summary
+host_setup_show EXIT 0 0s
+HEAD b063c41a0b94f25cd94fe2a46e32eb9f1e4e430a start 2026-11-30T20:39:04-05:00
+env at start: <end>
+allo_where EXIT 0 9s
+hostenv_resolve EXIT 0 5s
+hashes EXIT 0 81s
+gen_isa EXIT 0 84s
+lift_units EXIT 0 8s
+bench_isa EXIT 0 21s
+stress_isa EXIT 0 292s
+stress_isa_md16 EXIT 0 45s
+act_gate EXIT 0 7s
+mutate_none EXIT 0 387s
+systemc_csim EXIT 0 86s
+df_unit EXIT 0 11s
+region_stateful EXIT 0 17s
+eva EXIT 0 29s
+minitpu_quick EXIT 0 252s
+u3e EXIT 0 109s
+u3e_path EXIT 0 118s
+systemc checks: MINITPU_HOME=/scratch/sk3463/minitpu VERILATOR=/home/sk3463/tools/verilator/env/bin/verilator (from host-env.sh)
+m_check_bf16_add EXIT 1 55s
+m_check_vpu_regfile EXIT 1 664s
+m_check_sfu EXIT 0 38s
+m_check_mxu_pe EXIT 0 83s
+m_check_dma_core EXIT 0 52s
+m_check_dma_o1 EXIT 0 41s
+m_check_dma_o4 EXIT 0 38s
+m_check_dma_bw EXIT 0 35s
+m_check_seq_issue EXIT 0 28s
+DONE 2026-11-30T21:22:40-05:00
+ip_integration EXIT 0 201s  (first form: scl dropped the bash -c quoting, host-env.sh not sourced; kept as ip_integration_noenv)
+c_sequencer EXIT 0 124s
+c_seq_issue EXIT 0 47s
+c_fetch_iram EXIT 0 44s
+c_dma_core EXIT 0 46s
+c_dma_o1 EXIT 0 41s
+c_dma_o4 EXIT 0 37s
+c_dma_bw EXIT 0 32s
+c_dmavmem_core EXIT 0 43s
+c_dmavmem_o1 EXIT 0 41s
+c_dmavmem_o4 EXIT 0 40s
+CHECKS DONE 2026-11-30T21:34:24-05:00
+rtl_reproduce_all EXIT 0 180s
+tinytpu_reproduce_nocosim EXIT 0 154s
+ip_integration EXIT 0 189s
+
+## gate result lines
+gen_isa:   ISA OK: the spec, its 2 generated artefacts and all 9 consumers agree|
+lift_units:   UNITS OK: units_isa.py is byte-identical to what ip/ composes to|
+bench_isa:   ALL EXACT|
+stress_isa:   STRESS OK: 640/640 runs exact (full: full-range/corner/boundary operands, prefilled C compared in full, GEMM at 96 shapes, vector and random programs)|
+stress_isa_md16:   STRESS OK: 492/492 runs exact (full: full-range/corner/boundary operands, prefilled C compared in full, GEMM at 64 shapes, vector and random programs)|
+act_gate: ACT GATE OK: 12/12 problems, every encodable mapping verified|
+mutate_none:   MUTATE OK: all 0 mutants run were caught|
+systemc_csim: SYSTEMC CSIM OK|
+df_unit: Dataflow Simulator Passed!|Dataflow Simulator Passed!|Dataflow Simulator (Arithmetic) Passed!|
+region_stateful: 16 passed in 14.27s|
+eva: config: M=N=1  K=6  pc=15  NSTEP=215  PRIME_TOKENS=6|COSIM RESULT   : PASS (bit-exact)|
+minitpu_quick:     16x16x16    28 cmds  build 214.2s  run  27.1s     EXACT vs model  rel err  0.162%  (bf16 tile bound 0.391%)|PASS|
+u3e: U3E-OK       mac_pe at bf16_acc24, own region  -- 4096/4096 bit-exact vs U1 references|U3E-OK       mac_pe at int8_int32, own region  -- 1024/1024 bit-exact vs U1 references|U3E-OK       H10: one PE source, two engines, ONE region (compose.Instance)  -- 512/512 + 512/512|U3E-OK       C10: engine directive applied through the unit that binds it  -- s.unroll('leading_zeros19:offset') found its band|U3E-OK       matrix engine systolic (sequential) at bf16, DIM=4  -- 256/256; model latency 22|U3E-OK       matrix engine systolic (sequential) at bf16, DIM=16  -- 512/512; model latency 82|U3E-OK     
+u3e_path: U3E-OK       mac_pe at bf16_acc24, own region  -- 4096/4096 bit-exact vs U1 references|U3E-OK       mac_pe at int8_int32, own region  -- 1024/1024 bit-exact vs U1 references|U3E-OK       H10: one PE source, two engines, ONE region (compose.Instance)  -- 512/512 + 512/512|U3E-OK       C10: engine directive applied through the unit that binds it  -- s.unroll('leading_zeros19:offset') found its band|U3E-OK       matrix engine systolic (sequential) at bf16, DIM=4  -- 256/256; model latency 22|U3E-OK       matrix engine systolic (sequential) at bf16, DIM=16  -- 512/512; model latency 82|U3E-OK     
+tinytpu_reproduce_nocosim:   ISA OK: the spec, its 2 generated artefacts and all 9 consumers agree|  UNITS OK: units_isa.py is byte-identical to what ip/ composes to|  ALL EXACT|  STRESS OK: 492/492 runs exact (full: full-range/corner/boundary operands, prefilled C compared in full, GEMM at 64 shapes, vector and random programs)|ACT GATE OK: 12/12 problems, every encodable mapping verified|REPRODUCED (functional only)|
+
+## check verdict lines (m_check_*), sorted, timings stripped, vs sync 7 branch
+equal to sync 7 branch (47 lines)
+RTL dma:bw: 19503 cycles in 11 traces, 394464 defined slots, RTL vs reference on defined: 394464/394464
+RTL dma:core: 39718 cycles in 15 traces, 805652 defined slots, RTL vs reference on defined: 805652/805652
+RTL dma:o1: 37906 cycles in 13 traces, 764284 defined slots, RTL vs reference on defined: 764284/764284
+RTL dma:o4: 15639 cycles in 13 traces, 317520 defined slots, RTL vs reference on defined: 317520/317520
+RTL mxu_pe:pe: 60090 cycles in 7 traces, 360202 defined slots, RTL vs reference on defined: 360202/360202
+RTL sfu: 462144 vectors, latency [5] (declared 5)
+RTL u4_seq_cmd:shipped: 52236 cycles in 15 traces, 1042595 defined slots, RTL vs reference on defined: 1042595/1042595
+RTL vpu_bf16_add: 251936 vectors, latency [0] (declared 0)
+RTL vpu_regfile:w16: 60261 cycles in 9 traces, 180780 defined slots, RTL vs reference on defined: 180780/180780
+UNIT-DIFF  bf16_add native systemc 249907/251936 latency=unchecked (rtl 0)
+UNIT-DIFF  vpu_regfile:w16 comb systemc 23010/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 comb_unreset systemc 23010/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 d12_replica_wire systemc 23010/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 d12_server_wire systemc 23010/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 wire systemc 21217/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 wire_stateful systemc 21217/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-FAIL  vpu_regfile shared systemc: RuntimeError: Stateful `mem` (`__stateful_top_mem_1`) is used by 4 kernels: port_a_0, port_b_0, port_c_0, port_w_0. One Stateful has one kernel (README D-11): the kernels of a region run concurrently and nothing orders their accesses, and no HLS backend can express the sharing. Give each kernel its own `@ Stateful`, or pass the state between them over a Stream. If streams already order every access, state that premise: `@df.region(shared_stateful={"mem": "<why>"})` -- the simulator then honours it; the HLS backends still refuse.
+UNIT-FAIL  vpu_regfile shared_sync systemc: RuntimeError: Stateful `mem` (`__stateful_top_mem_1`) is used by 4 kernels: port_a_0, port_b_0, port_c_0, port_w_0. One Stateful has one kernel (README D-11): the kernels of a region run concurrently and nothing orders their accesses, and no HLS backend can express the sharing. Give each kernel its own `@ Stateful`, or pass the state between them over a Stream. If streams already order every access, state that premise: `@df.region(shared_stateful={"mem": "<why>"})` -- the simulator then honours it; the HLS backends still refuse.
+UNIT-MATCH bf16_add bits systemc 251936/251936 latency=unchecked (rtl 0)
+UNIT-MATCH dma:bw bits simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw bits_reset simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw streams simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw streams_reset simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:core bits simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core bits_reset simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core streams simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core streams_reset simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:o1 bits simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 bits_reset simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 streams simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 streams_reset simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o4 bits simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 bits_reset simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 streams simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 streams_reset simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH mxu_pe:pe bits systemc 360202/360202 defined (338 masked: reset fill=338; allo==rtl on 337) cycle=per-iteration, time unchecked
+UNIT-MATCH mxu_pe:pe unit systemc 360196/360196 defined (338 masked: reset fill=338; allo==rtl on 337) cycle=per-iteration, time unchecked
+UNIT-MATCH seq_issue:shipped locked simulator 1042595/1042595 defined (2125 masked: reset=900, uninit IRAM=1225; allo==rtl on 1927) cycle=order-only
+UNIT-MATCH sfu bits systemc 462144/462144 latency=unchecked (rtl 5)
+UNIT-MATCH sfu staged systemc 462144/462144 latency=unchecked (rtl 5)
+UNIT-MATCH vpu_regfile:w16 annotated systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 d12_replica systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 d12_server systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 ported systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 stateful systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 trace systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 trace_raw systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+
+## branch-only check verdict lines vs sync 7
+equal to sync 7 (30 lines)
+UNIT-MATCH dma:bw bits simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw bits systemc 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:bw bits_reset simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw bits_reset systemc 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:core bits simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core bits systemc 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:core bits_reset simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core bits_reset systemc 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:o1 bits simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 bits systemc 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:o1 bits_reset simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 bits_reset systemc 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:o4 bits simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 bits systemc 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:o4 bits_reset simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 bits_reset systemc 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=per-iteration, time unchecked
+UNIT-MATCH dma_vmem:core d12_reset_r256 simulator 138855/138855 defined (11559 masked: landing empty=11306, power-up=22, vmem uninit=231; allo==rtl on 11295) cycle=order-only
+UNIT-MATCH dma_vmem:core d12_reset_r256 systemc 138855/138855 defined (11559 masked: landing empty=11306, power-up=22, vmem uninit=231; allo==rtl on 11295) cycle=per-iteration, time unchecked
+UNIT-MATCH dma_vmem:o1 d12_reset_r256 simulator 128260/128260 defined (12650 masked: landing empty=11048, power-up=22, vmem uninit=1580; allo==rtl on 11033) cycle=order-only
+UNIT-MATCH dma_vmem:o1 d12_reset_r256 systemc 128260/128260 defined (12650 masked: landing empty=11048, power-up=22, vmem uninit=1580; allo==rtl on 11033) cycle=per-iteration, time unchecked
+UNIT-MATCH dma_vmem:o4 d12_reset_r256 simulator 88216/88216 defined (7330 masked: landing empty=6724, power-up=22, vmem uninit=584; allo==rtl on 6711) cycle=order-only
+UNIT-MATCH dma_vmem:o4 d12_reset_r256 systemc 88216/88216 defined (7330 masked: landing empty=6724, power-up=22, vmem uninit=584; allo==rtl on 6711) cycle=per-iteration, time unchecked
+UNIT-MATCH fetch:iram f1 simulator 25026/25026 defined (1602 masked: reset=56, uninit=1546; allo==rtl on 48) cycle=order-only
+UNIT-MATCH fetch:iram f1 systemc 25026/25026 defined (1602 masked: reset=56, uninit=1546; allo==rtl on 48) cycle=per-iteration, time unchecked
+UNIT-MATCH fetch:iram f1_d12 simulator 25026/25026 defined (1602 masked: reset=56, uninit=1546; allo==rtl on 48) cycle=order-only
+UNIT-MATCH fetch:iram f1_d12 systemc 25026/25026 defined (1602 masked: reset=56, uninit=1546; allo==rtl on 48) cycle=per-iteration, time unchecked
+UNIT-MATCH seq_issue:shipped locked simulator 1042595/1042595 defined (2125 masked: reset=900, uninit IRAM=1225; allo==rtl on 1927) cycle=order-only
+UNIT-MATCH seq_issue:shipped locked systemc 1042595/1042595 defined (2125 masked: reset=900, uninit IRAM=1225; allo==rtl on 1927) cycle=per-iteration, time unchecked
+UNIT-MATCH sequencer:loop loop simulator 940408/940408 defined (156548 masked: payload, slot not valid (D-23 gate)=154378, reset=945, uninit IRAM=1225; allo==rtl on 153487) cycle=order-only
+UNIT-MATCH sequencer:loop loop systemc 940408/940408 defined (156548 masked: payload, slot not valid (D-23 gate)=154378, reset=945, uninit IRAM=1225; allo==rtl on 153487) cycle=per-iteration, time unchecked
+
+## harness cache
+20 entries in /scratch/sk3463/allo/minitpu_harness_cache
+
+## M-R1 rtl/reproduce.sh --all
+flash_attention.4          IDENTICAL drain 97ea2f6b tb 97ea2f6b  cycles   13949 tb   13949 (+0)  bundles 3205/3205  halted=1 dma_err=0x0 readmem_warnings=0 staged=ok  1.8s
+flash_attention.5          IDENTICAL drain 75c96a6c tb 75c96a6c  cycles    3941 tb    3941 (+0)  bundles 421/421  halted=1 dma_err=0x0 readmem_warnings=0 staged=ok  0.9s
+flash_attention.6          IDENTICAL drain 74cd6fcc tb 74cd6fcc  cycles   23441 tb   23441 (+0)  bundles 6297/6297  halted=1 dma_err=0x0 readmem_warnings=0 staged=ok  2.7s
+flash_attention.7          IDENTICAL drain 03e5e469 tb 03e5e469  cycles   29597 tb   29597 (+0)  bundles 8253/8253  halted=1 dma_err=0x0 readmem_warnings=0 staged=ok  3.2s
+52/52 drains bit-identical to tb_kernel_image; build 88 s; memory=bridge; cycles equal to the TB on 52/52; pins: MiniTPU b3ba0a4d, oracle round_trip_cycles=0
+
+## ip_integration (own invocation, scl gcc-toolset-13, host-env.sh)
+VERILATOR=/home/sk3463/tools/verilator/env/bin/verilator MINITPU_HOME=/scratch/sk3463/minitpu g++=/opt/rh/gcc-toolset-13/root/usr/bin/g++
+63 passed, 1 skipped, 2 deselected in 186.79s (0:03:06)
+base Counter({'pass': 63, 'skip': 1}) branch Counter({'pass': 63, 'skip': 1})
+new-and-passing on branch: 0
+### first form (scl dropped the bash -c quoting: host-env.sh not sourced, no VERILATOR in the env)
+VERILATOR=
+63 passed, 1 skipped, 2 deselected in 198.93s (0:03:18)
+base Counter({'pass': 63, 'skip': 1}) branch Counter({'pass': 63, 'skip': 1})
+new-and-passing on branch: 0
+
+## full pytest vs sync 7 branch
+sync7b: 67 failed, 1135 passed, 13 skipped, 1 xfailed, 101 warnings in 3080.31s (0:51:20) PYTEST_EXIT 1 WALL 3083s
+base Counter({'pass': 1135, 'fail': 67, 'skip': 14}) branch Counter({'pass': 1135, 'fail': 67, 'skip': 14})
+new-and-passing on branch: 0

@@ -27,6 +27,8 @@ u1-pilot sync 7: can ``main`` (edb73a78) move to ``u1-pilot`` (9c2c98e5)?
 
 REGRESS_RESULT: READY -- ``main`` may move to ``u1-pilot`` 9c2c98e5 (and to the record commit on top of it, which adds only ``dev/records/``). ``origin/main`` edb73a78 is now an ancestor of ``u1-pilot``, so the move is a fast-forward: ``git merge --ff-only origin/u1-pilot`` in the main checkout (s.5). Emissions byte-identical; every gate and every ``check`` verdict line equal to the baseline (47 lines each, and equal to sync 6's); the 30 branch-only verdicts equal to sync 6's line for line; M-R1 52/52 bits and cycles; ``ip_integration`` 63 passed 1 skipped on both sides; TinyTPU ``reproduce.sh --no-cosim`` REPRODUCED; mlp_small cosim 1636+1145=2781, 0 mismatches; ``mvoutrelu.patch`` applies and reverses byte for byte. pytest: no test goes pass -> fail; the same 67 failures on both sides; 56 new tests, 55 pass and 1 is the opt-in Catapult case, which passes when run (s.3); one parametrised case removed by design (D-14, as in sync 6).
 
+**Superseded for the fast-forward by s.7 (sync 7b):** ``u1-pilot`` then merged ``host-paths`` (``b063c41a``), and the branch side was regressed again: READY, every result equal to the above.
+
 1. What was merged
 ==================
 
@@ -350,3 +352,292 @@ this one covers ``edb73a78`` only.
   ``collect.sh`` (builds ``results.txt``).
 * Load: two ``ninja -j16`` builds concurrently, then both sides' gates and
   pytest concurrently; Verilator builds one at a time; Catapult alone.
+
+7. Sync 7b: host-paths merged
+=============================
+
+.. note::
+
+   **Same day, same host, later in the evening (20:39-21:52).** ``u1-pilot``
+   merged ``host-paths`` (``b7f9af31``) after the record above, so the merge
+   result ``b063c41a`` was regressed again, **branch side only**: the
+   baseline (``edb73a78``) is unchanged and s.2-s.3's baseline results stand.
+   Throwaway detached worktree ``scratch/wt-reg7b-br`` at ``b063c41a`` with
+   its own ``mlir/build`` (sync 7's build script; 173 s; the second ``ninja``
+   relinked 77 steps, as before). Run directory:
+   ``/scratch/sk3463/allo/u1_pilot_sync7b_2026-11-30/``. Scripts:
+   ``u1_pilot_sync7_2026-11-30/scripts/7b/``; raw results and every verdict
+   line: ``u1_pilot_sync7_2026-11-30/results_7b.txt``.
+
+REGRESS_RESULT (7b): READY -- ``main`` may move to ``u1-pilot`` at the record commit on top of ``b063c41a`` by ``git merge --ff-only origin/u1-pilot``. Emissions byte-identical to sync 7's; every gate passes as in sync 7; all 47 ``check`` lines and all 30 branch-only lines equal to sync 7's, now with no ``MINITPU_HOME``/``VERILATOR``/``MINITPU_HARNESS_CACHE`` set by hand; M-R1 52/52; ``ip_integration`` 63 passed 1 skipped, per test equal to sync 7; full pytest per test identical to sync 7's branch run (1135/67/13+1 xfail, no test changes outcome); TinyTPU ``reproduce.sh --no-cosim`` REPRODUCED.
+
+7.1 The merge
+-------------
+
+``host-paths`` (five commits from ``c6065606``): ``allo/hostenv.py``, the one
+defaults table for host paths (environment, then ``~/.config/allo/host.env``,
+then a ``$HOME``/``$USER``-derived default); ``scripts/host-setup.sh``,
+``scripts/host-env.sh``, ``scripts/host.env.example``; every literal server
+path in live code, scripts and docs replaced by a host key; the MiniTPU
+harness driver cache keyed on ``rtl.toolchain_id()`` and placed at
+``$MINITPU_HARNESS_CACHE``, else ``$ALLO_SCRATCH/minitpu_harness_cache`` (the
+fix s.6's first note asked for); ``env-zhang21.sh`` a shim for ``env.sh``.
+
+Merge commit ``b063c41a`` (``--no-ff``). ``git merge-tree`` predicted 25
+conflicts and the merge gave the same 25. Every one is where ``origin/main``'s ``8863c01d``
+(merged into ``u1-pilot`` by ``9c2c98e5``) and ``host-paths`` rewrote the same
+``LLVM_BUILD_DIR``/``ALLO_PYTHON`` lines from the old ace-01 literals:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Files
+     - Both sides
+     - Resolution
+   * - ``chia_abstraction/{abs_loop,evaluate_abs,test_abs_harness}.py``,
+       ``examples/tinytpu/chia_agent/{accept,evaluate,loop,test_codesign,test_harness}.py``
+     - ``main``: ``os.environ.get("LLVM_BUILD_DIR", "~/tools/llvm-allo/build")``
+       and ``TINYTPU_ALLO_PYTHON`` defaulting to ``/home/sk3463/miniconda3/...``;
+       ``host-paths``: ``hostenv.get`` loaded by path (``runpy``)
+     - **host-paths'**: ``hostenv.get("LLVM_BUILD_DIR")`` honours a set
+       variable first, so it keeps 8863c01d's behaviour and adds
+       ``host.env``; the literal ``/home/sk3463`` python goes. The auto-merged
+       parts of these files carry the ``import runpy`` and ``REPO`` that the
+       resolved lines need (checked; ``py_compile`` clean)
+   * - ``examples/tinytpu/{reproduce.sh,e2e_gate.sh,impact/env.sh}``
+     - ``main``: ``export LLVM_BUILD_DIR=${LLVM_BUILD_DIR:-$HOME/tools/llvm-allo/build}``
+       and ``OMP_NUM_THREADS``; ``host-paths``: ``source scripts/host-env.sh``
+     - **host-paths'** (``bash -n`` clean)
+   * - Ten doc/README code blocks: ``chia_abstraction/README.md``,
+       ``docs/source/{backends/systemc,designs/benchmarks,designs/tinytpu_isa,developer/limitations,extensions/codesign}.rst``,
+       ``examples/minitpu/README.md``, ``examples/tinytpu/chia_agent/README.md``
+       (2 hunks), ``tests/systemc/README.md``
+     - ``main``: ``export OMP_NUM_THREADS=8  # LLVM_BUILD_DIR: set by the allo env``;
+       ``host-paths``: ``source scripts/host-env.sh``
+     - **host-paths'** (the rule: ``source scripts/host-env.sh`` wins over
+       literal export lines)
+   * - ``examples/tinytpu/README.md``
+     - same split
+     - host-paths' lines, with ``main``'s "sets LLVM_BUILD_DIR on both
+       hosts: don't override it" kept on the ``conda activate`` line
+   * - ``CLAUDE.md``
+     - ``u1-pilot``: "(and ``conda run -n allo``) sets it"; ``host-paths``:
+       run outputs in ``$ALLO_SCRATCH/<record-id>/``
+     - both facts kept
+   * - ``dev/toolchains.rst``
+     - ``u1-pilot``: "``conda run -n allo`` **do** set" it; ``host-paths``:
+       the host-path rule paragraph
+     - **both**: the rule paragraph first, then the zhang-21 sentence with
+       ``conda run``. The auto-merged sentence on 8863c01d's fallback now
+       says the order is: a set variable, then ``host.env`` (which names the
+       shared build here), and only then the derived
+       ``$ALLO_TOOLS/llvm-allo/build``
+   * - ``docs/source/developer/pitfalls.rst``
+     - ``main``: since 2026-10-31 the env sets it, elsewhere export your own;
+       ``host-paths``: "neither sets it (ace-01); it is a host key"
+     - both: the env does set it since 2026-10-31 (the shared build on
+       zhang-21); outside the env, ``host-setup.sh`` once and ``source
+       scripts/host-env.sh``
+   * - ``allo/backend/asic/nodes/allo-asic-flow-summary/configure.yml``
+     - ``c6065606``: ``google_sheets_credentials: /home/jb2698/...``;
+       ``main`` (PR #52): ``REPLACE_WITH_GOOGLE_SHEETS_CREDENTIALS``;
+       ``host-paths``: ``~/.config/gspread/service_account.json``
+     - **main's** placeholder: it is PR #52's own choice and no longer a
+       server path, and the export is off by default
+       (``google_sheets_enabled: false``); the node's README already shows
+       the ``~`` form as the value to set
+
+Auto-merged without conflict and checked: ``allo/backend/hls.py`` (PR #52's
+``asic_manifest.emit_final`` hunk and host-paths' ``MGC_HOME`` hunk are
+disjoint; host-paths' ``<version>/Mgc_home`` is also the right root here, since
+``/opt/siemens/catapult/2024.2/bin/catapult`` does not exist), ``catapult.py``
+and ``rtl.py`` (not touched by ``main``), ``dev/fork_maintenance.rst``,
+``dev/repo_layout.md``.
+
+**Left as they are (follow-up, not merge work).** Four ``8863c01d`` lines in
+files ``host-paths`` never touched still default to
+``$HOME/tools/llvm-allo/build`` without consulting ``host.env``:
+``examples/tinytpu/Makefile`` (``LLVM_BUILD_DIR ?= $(wildcard ...)``),
+``examples/tinytpu/chia_agent/chia.env.example``, a comment in
+``scripts/act-test-recipe.sh``, and ``envs/ace-01.yml`` (a per-server pin,
+legitimately literal). The first two are ``$HOME``-derived (no literal user
+or host) and equal ``hostenv``'s derived default, and inside the ``allo`` env
+the variable is already set, so nothing breaks; they could read the host key
+(``python3 -I allo/hostenv.py --get LLVM_BUILD_DIR``) instead.
+
+7.2 Commands
+------------
+
+``scripts/7b/build.sh``, then ``scripts/7b/run_all.sh`` (order:
+``host-setup.sh --show``; pytest beside ``gates.sh``; ``ipint.sh``,
+``branch_checks.sh``, M-R1, one Verilator job at a time; after pytest,
+``reproduce.sh --no-cosim``), then ``scripts/7b/ipint.sh`` again (s.7.4), then
+``scripts/7b/collect.sh``. Differences from sync 7's scripts, on purpose:
+
+* ``common.sh`` **unsets** ``MINITPU_HOME``, ``VERILATOR``,
+  ``MINITPU_HARNESS_CACHE`` and ``ALLO_SCRATCH`` (the start-of-run
+  environment had none of them: ``env at start: <end>`` in the summary) and
+  sets nothing in their place.
+* The systemc checks, ``systemc_csim``, eva, pytest and the branch-only checks
+  run under ``env-zhang21.sh``, now a shim for ``env.sh``, which takes every
+  path from ``scripts/host-env.sh``. The simulator-backend checks (``dma``
+  x4, ``seq_issue``: Verilator RTL against the simulator) run in the **plain
+  allo env with nothing sourced**, so only ``allo.hostenv``'s Python lookup
+  can find the clone and the Verilator.
+* ``ip_integration`` uses ``scl enable gcc-toolset-13`` and ``source
+  scripts/host-env.sh`` (was ``~/tools/verilator/env.sh``); M-R1 uses
+  ``host-env.sh`` too.
+* The harness cache is the shared
+  ``$ALLO_SCRATCH/minitpu_harness_cache`` (did not exist before this run; 20
+  toolchain-keyed entries after it). The check blocks ran one after another,
+  and the cache has no lock, so they must not run concurrently.
+
+How the harness resolved its paths with nothing set (``gates/hostenv_resolve.log``):
+
+.. code-block:: text
+
+   MINITPU_HOME /scratch/sk3463/minitpu not-in-env
+   VERILATOR /home/sk3463/tools/verilator/env/bin/verilator not-in-env
+   ALLO_SCRATCH /scratch/sk3463/allo not-in-env
+   LLVM_BUILD_DIR /work/shared/common/llvm-project-main/build-rhel8 env
+   GCC_TOOLSET /opt/rh/gcc-toolset-13 not-in-env
+   harness_cache /scratch/sk3463/allo/minitpu_harness_cache
+   toolchain_id /work/shared/users/phd/sk3463/tools/verilator/env/bin/verilator
+   Verilator 5.052 2026-09-05 rev conda-forge build
+   /opt/rh/gcc-toolset-13/root/usr/bin/g++
+   g++ (GCC) 13.3.1 20240611 (Red Hat 13.3.1-2)
+   [... and the Verilator env's conda c++ 15.2.0]
+
+``scripts/host-setup.sh --show``:
+
+.. code-block:: text
+
+   # host file: /home/sk3463/.config/allo/host.env (present)
+   ALLO_TOOLS        /home/sk3463/tools                                           file     ok
+   VERILATOR         /home/sk3463/tools/verilator/env/bin/verilator               file     ok
+   MINITPU_HOME      /scratch/sk3463/minitpu                                      file     ok
+   ALLO_SCRATCH      /scratch/sk3463/allo                                         file     ok
+   LLVM_BUILD_DIR    /work/shared/common/llvm-project-main/build-rhel8            env      ok
+   ALLO_PYTHON       /work/shared/users/phd/sk3463/envs/miniconda3/envs/allo/bin/python file     ok
+   OPENRAM_HOME      /home/sk3463/tools/openram/src/compiler                      file     ok
+   OPENRAM_TECH      /home/sk3463/tools/openram/src/technology                    file     ok
+   MGC_HOME          /opt/siemens/catapult/2024.2/Mgc_home                        file     ok
+   XILINX_VITIS_HLS  /opt/xilinx/Vitis_HLS/2023.2                                 file     ok
+   XILINX_VIVADO     /opt/xilinx/Vivado/2023.2                                    env      ok
+   XCELIUM_ROOT      /opt/cadence/XCELIUM2403                                     file     ok
+   GCC_TOOLSET       /opt/rh/gcc-toolset-13                                       file     ok
+   OMP_NUM_THREADS   8                                                            env      ok
+
+(``LLVM_BUILD_DIR`` and ``XILINX_VIVADO`` come from the activated ``allo``
+env, ``OMP_NUM_THREADS`` from ``common.sh``; the rest from ``host.env``.)
+
+7.3 Results
+-----------
+
+Emission hashes (``gates/hashes.log``), **equal to sync 7's** (and so to
+sync 6's):
+
+.. code-block:: text
+
+   HASH vhls 6bc774bc9d97f0e7b9d97a25941296e463c73aa733c082f37eec1ff894b2ef95 166563
+   HASH catapult ade1ab5dfd20d72af7d879f17819b6de513733cbfcdb885ca90a5fe8df88e038 170812
+   HASH systemc 06d365336c307ffc16df3946dd52bcfc0e9fa8b604518cf0f7b6bb8ed78646b7 267151
+
+Gates (verdict lines verbatim; wall in seconds):
+
+.. code-block:: text
+
+   gen_isa          84  ISA OK: the spec, its 2 generated artefacts and all 9 consumers agree
+   lift_units        8  UNITS OK: units_isa.py is byte-identical to what ip/ composes to
+   bench_isa        21  ALL EXACT
+   stress_isa      292  STRESS OK: 640/640 runs exact (... GEMM at 96 shapes ...)
+   stress_isa_md16  45  STRESS OK: 492/492 runs exact (... GEMM at 64 shapes ...)
+   act_gate          7  ACT GATE OK: 12/12 problems, every encodable mapping verified
+   mutate_none     387  MUTATE OK: all 0 mutants run were caught
+   systemc_csim     86  SYSTEMC CSIM OK
+   df_unit          11  Dataflow Simulator Passed! (x2), Dataflow Simulator (Arithmetic) Passed!
+   region_stateful  17  16 passed
+   eva              29  COSIM RESULT   : PASS (bit-exact)
+   minitpu_quick   252  16x16x16 28 cmds EXACT vs model rel err 0.162% (bf16 tile bound 0.391%) | PASS
+   u3e / u3e_path  109 / 118  U3E-GATE OK
+   reproduce.sh --no-cosim  154  ISA OK | UNITS OK | ALL EXACT | STRESS OK: 492/492 | ACT GATE OK: 12/12 | REPRODUCED (functional only)
+   rtl/reproduce.sh --all   180  52/52 drains bit-identical to tb_kernel_image; build 88 s; memory=bridge; cycles equal to the TB on 52/52; pins: MiniTPU b3ba0a4d, oracle round_trip_cycles=0
+
+``check`` (``m_check_*``; ``bf16_add`` and ``vpu_regfile`` exit 1 as in sync 7:
+the native DIFF and D-11 shared lines): **47 lines, equal to sync 7's branch
+47 line for line** (``vpu_regfile`` 7 MATCH, 6 DIFF, 2 FAIL; ``bf16_add``
+native DIFF 249907/251936, bits MATCH; ``sfu``, ``mxu_pe`` MATCH; ``dma``
+core/o1/o4/bw and ``seq_issue`` UNIT-MATCH -- the last five with nothing
+sourced). Branch-only checks: **30 lines, equal to sync 7's 30 line for
+line**, all UNIT-MATCH. Every line is in ``results_7b.txt``.
+
+7.4 ``ip_integration``
+----------------------
+
+``pytest tests/ip_integration tests/utils/test_backend_utils.py -k "not
+csynth and not lib_gemm"`` as its own invocation, under ``scl enable
+gcc-toolset-13`` with ``source scripts/host-env.sh``:
+
+.. code-block:: text
+
+   VERILATOR=/home/sk3463/tools/verilator/env/bin/verilator MINITPU_HOME=/scratch/sk3463/minitpu g++=/opt/rh/gcc-toolset-13/root/usr/bin/g++
+   63 passed, 1 skipped, 2 deselected in 186.79s (0:03:06)
+
+**Per test equal to sync 7's branch** (63 pass, 1 skip; ``jdiff.py``: no
+change). So the expected result, not the 49 + ``test_lib_gemm`` fallback:
+``test_lib_gemm`` is deselected here as in sync 7, and fails in the full
+pytest (below) for the same pre-existing Vitis reason.
+
+The first run of this step (in ``run_all.sh``) used ``scl enable
+gcc-toolset-13 -- bash -c "source scripts/host-env.sh; ..."``. ``scl``
+re-joins its arguments into one shell string, so the quoting was lost, and
+``bash -c`` ran a bare ``source``. Pytest then ran in ``scl``'s shell with
+**no** ``VERILATOR`` in the environment. It still gave 63 passed 1 skipped,
+per test equal (kept as ``gates/ip_integration_noenv.log`` /
+``ipint_noenv.xml``): ``RTLModule`` found the pinned Verilator through
+``hostenv.get("VERILATOR")`` alone. ``ipint.sh`` now calls
+``ipint_inner.sh``, and the fixed form is the run above. Pitfall worth
+knowing: never pass ``scl enable ... -- bash -c "<quoted>"``.
+
+7.5 Full pytest
+---------------
+
+Sync 7's selection (``scripts/7b/pytest.sh``), serial, under ``env-zhang21.sh``:
+
+.. code-block:: text
+
+   67 failed, 1135 passed, 13 skipped, 1 xfailed, 101 warnings in 3080.31s (0:51:20)
+   PYTEST_EXIT 1 WALL 3083s
+
+Against sync 7's branch JUnit (``jdiff.py``): ``Counter({'pass': 1135,
+'fail': 67, 'skip': 14})`` on both, and **no test changes outcome**: no new
+failures, no new or removed tests. The 67 failures are sync 7's 67 (the same
+set as the baseline's). ``tests/test_catapult_hls.py``, whose two ncsim-root
+tests host-paths changed (they now also stub ``allo.hostenv.get``, since the
+host key ``XCELIUM_ROOT`` would otherwise resolve a real root from
+``host.env`` and the "nothing resolves" path would not be exercised): 33
+pass on both sides. ``tests/test_vhls.py`` (35) and
+``dataflow/test_bf16_hls`` (18), which host-paths also touched: unchanged
+outcomes. ``tests/limits`` (items 15 and 24 touched) is not in sync 7's
+selection and was not run.
+
+7.6 Verdict and the owner's command
+-----------------------------------
+
+**READY.** ``u1-pilot`` is the record commit on top of the merge ``b063c41a``;
+``origin/main`` (``edb73a78``) is still its ancestor, so ``main`` moves by
+fast-forward. In the main checkout, on the owner's word (its local ``main``
+is at ``870265c2``, an ancestor):
+
+.. code-block:: bash
+
+   git fetch origin
+   git merge --ff-only origin/u1-pilot     # after u1-pilot (with this record) is pushed
+   git push origin main
+   ninja -C mlir/build                      # the batch touches mlir/ (sync 7's merges; host-paths does not)
+   scripts/host-setup.sh --show             # host.env already exists here; on another host run host-setup.sh once
+
+If ``main`` moves first, ``--ff-only`` refuses; then ``git merge --no-ff
+origin/u1-pilot`` and a fresh regression of the merge result. The
+throwaway worktree ``scratch/wt-reg7b-br`` was removed afterwards; the run
+directory is kept.

@@ -510,6 +510,26 @@ not a requirement). Issue audit recorded
 ``main``, prune the 13 merged branches, add the README naming paragraph
 (after the cleanup lands).
 
+**Checkpoint 33 (2026-11-30, sync 7b: host-paths merged, still ready).**
+``u1-pilot`` merged ``host-paths`` (``b063c41a``): ``allo/hostenv.py`` is
+the one defaults table for host paths (environment, then
+``~/.config/allo/host.env`` from ``scripts/host-setup.sh``, then
+``$HOME``/``$USER``-derived defaults), every literal server path in live
+code, scripts and docs is a host key, and the MiniTPU harness cache is
+keyed on the toolchain and lives in ``$ALLO_SCRATCH/minitpu_harness_cache``
+(sync 7 s.6's follow-up). 25 conflicts, all ``8863c01d``'s
+``LLVM_BUILD_DIR`` lines against host-paths' host keys: host-paths' side
+won in code and scripts, docs kept both sides' facts, and the ASIC summary
+node kept PR #52's credentials placeholder. Sync 7b
+(``u1_pilot_sync7_2026-11-30.rst`` s.7), branch side only, with no
+``MINITPU_HOME``/``VERILATOR`` set by hand: **READY** -- emissions,
+gates, the 47 + 30 ``check`` lines, M-R1 52/52, ``ip_integration`` 63/1
+and the full pytest all equal to sync 7. ``main`` moves by ``git merge
+--ff-only origin/u1-pilot``, on the owner's word only. Found: ``scl enable
+... -- bash -c "<quoted>"`` loses its quoting; four ``8863c01d`` lines in
+files host-paths never touched (``tinytpu/Makefile``,
+``chia.env.example``) still bypass ``host.env`` (harmless inside the env).
+
 **Checkpoint 32 (2026-11-30, sync 7: u1-pilot ready for main).**
 ``u1-pilot`` merged ``core-fixes-5`` (``9da4f62a``: D-6, a non-Wire-only
 kernel's Wire puts published once per iteration; E-F1, untyped literals
