@@ -11,8 +11,9 @@ import os
 from mflowgen.components import Graph, Node
 
 # Override with TINYTPU_RTL to synthesise another variant's rtl/ directory.
-DEFAULT_RTL = ('/work/shared/users/phd/sk3463/projects/allo-main/'
-               'examples/tinytpu/asic/shipped_t4')
+# Default: this checkout's shipped_t4, found relative to this file (no server path).
+DEFAULT_RTL = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           '..', 'asic', 'shipped_t4')
 
 
 def construct():

@@ -3,7 +3,8 @@
 # inputs from the region signature, runs systemc CSIM (golden) + RTL cosim, diffs,
 # then aborts the test. Prints COSIM_RESULT immediately. Cleans /scratch after each.
 import os, glob, shutil, tempfile, subprocess, numpy as np
-MGC=os.environ.get("MGC_HOME",""); NC="/opt/cadence/XCELIUM2403"; WORK="/scratch/cosim_work"
+from allo import hostenv  # host keys: XCELIUM_ROOT, ALLO_SCRATCH
+MGC=os.environ.get("MGC_HOME",""); NC=hostenv.get("XCELIUM_ROOT", ""); WORK=os.path.join(hostenv.get("ALLO_SCRATCH"), "cosim_work")
 _busy=[False]; _cur=[None]; _seen=set()
 class _Done(Exception): pass
 import allo.dataflow as df

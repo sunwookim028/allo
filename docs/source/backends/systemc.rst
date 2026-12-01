@@ -45,9 +45,8 @@ Emission runs anywhere the ``allo`` env runs:
 
 .. code-block:: bash
 
-   # the env sets LLVM_BUILD_DIR, not OMP_NUM_THREADS
    source $(conda info --base)/etc/profile.d/conda.sh && conda activate allo
-   export OMP_NUM_THREADS=8   # LLVM_BUILD_DIR: set by the allo env (tools/llvm-allo)
+   source scripts/host-env.sh   # host keys (LLVM_BUILD_DIR, OMP_NUM_THREADS, ...); scripts/host-setup.sh once per host
 
    cd tests/systemc
    python pc_channel.py systemc      # print the generated SystemC

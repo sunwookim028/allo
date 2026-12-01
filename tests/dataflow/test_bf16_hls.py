@@ -27,19 +27,15 @@ import pytest
 
 import allo
 import allo.dataflow as df
+from allo import hostenv
 from allo.ir.types import bfloat16, float16, float32, uint16, int32, Stream, Stateful
 
 
 def _vitis_include():
     """The Vitis HLS include dir, if this host has one (only ap_int.h is used)."""
-    for root in ("/opt/xilinx/Vitis_HLS",):
-        if not os.path.isdir(root):
-            continue
-        for ver in sorted(os.listdir(root), reverse=True):
-            inc = os.path.join(root, ver, "include")
-            if os.path.isfile(os.path.join(inc, "ap_int.h")):
-                return inc
-    return None
+    root = hostenv.get("XILINX_VITIS_HLS")  # host key (scripts/host-setup.sh)
+    inc = root and os.path.join(root, "include")
+    return inc if inc and os.path.isfile(os.path.join(inc, "ap_int.h")) else None
 
 
 def test_vhls_bf16_type_and_shim():

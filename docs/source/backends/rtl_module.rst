@@ -35,18 +35,23 @@ On this fork
 Verilator
 ---------
 
+**Paths.** No server path is hard-coded: the Verilator binary, the compiler and the
+clones are host keys (``allo/hostenv.py``) that ``scripts/host-setup.sh`` writes once
+per host and user to ``~/.config/allo/host.env``, with defaults derived from
+``$HOME``/``$USER``.
+
 **Version.** The fork pins Verilator **5.052** (conda-forge build, prefix
-``~/tools/verilator/env`` on zhang-21, the ``verilator`` tool recipe; ``dev/toolchains.rst``).
+``$ALLO_TOOLS/verilator/env``, the ``verilator`` tool recipe; ``dev/toolchains.rst``).
 Its generated C++ needs a C++17 compiler; on zhang-21 that is ``gcc-toolset-13``
 (g++ 13.3.1): put it first on ``PATH`` and export ``CXX`` to it, since the system
 g++ 8.5 is too old and Catapult's environment puts its own g++ 10.3 first.
 
-**Which binary.** ``RTLModule(verilator=...)`` if given, else ``$VERILATOR``, else
-``verilator`` on ``PATH``. The pinned prefix is not on ``PATH`` by default.
-``source ~/tools/verilator/env.sh`` sets ``$VERILATOR`` and *prepends* its ``bin`` to
-``PATH``, which shadows the ``allo`` env's ``python`` with the conda prefix's own; so in
-an ``allo`` shell either export only ``VERILATOR=~/tools/verilator/env/bin/verilator``
-or *append* its ``bin`` to ``PATH``. When the binary sits in a conda prefix,
+**Which binary.** ``RTLModule(verilator=...)`` if given, else ``$VERILATOR``, else the
+host key ``VERILATOR`` (``~/.config/allo/host.env``, else
+``$ALLO_TOOLS/verilator/env/bin/verilator``) if it exists, else ``verilator`` on
+``PATH``. The pinned prefix is not on ``PATH`` by default, and must only ever be
+*appended* to it: prepending shadows the ``allo`` env's ``python`` with the conda
+prefix's own (the recipe's ``env.sh`` appends). When the binary sits in a conda prefix,
 ``PERL5LIB`` is pointed at that prefix's Perl modules automatically, and the
 prefix's ``bin`` is appended to the build's ``PATH``: the conda-forge
 ``verilated.mk`` sets ``CXX = x86_64-conda-linux-gnu-c++`` (the prefix's own g++)
@@ -1636,13 +1641,12 @@ Things that are (deliberately) rejected
 8. Verification
 ---------------
 
-Environment used (``zhang-21``):
+Environment used (``zhang-21``; the host keys from ``scripts/host-setup.sh``):
 
 .. code-block:: bash
 
-   export LLVM_BUILD_DIR=/work/shared/common/llvm-project-main/build-rhel8
+   source scripts/host-env.sh      # LLVM_BUILD_DIR (the allo env's), OMP_NUM_THREADS, VERILATOR, ...
    export PATH="$LLVM_BUILD_DIR/bin:$PATH"
-   export OMP_NUM_THREADS=8
 
 New tests — ``tests/ip_integration/test_stream_ip_sim.py``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

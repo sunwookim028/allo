@@ -8,7 +8,7 @@ It runs a BF16 GEMM in the Allo dataflow simulator and checks the result
 against MiniTPU's own arithmetic -- the acc24 chain, the single rounding to
 BF16 at the array edge, and the BF16 `vadd` that sums 16-deep tiles.
 
-MiniTPU (the pinned clone at `$MINITPU_HOME`, default `/scratch/sk3463/minitpu`, at `b3ba0a4d`) has the same owner as this project; this is a model read
+MiniTPU (the pinned clone at `$MINITPU_HOME`, default `/scratch/$USER/minitpu`, a host key, at `b3ba0a4d`) has the same owner as this project; this is a model read
 out of that RTL, not a copy of it and not a reproduction of its cycle counts.
 The reference page is [`docs/source/designs/minitpu.rst`](../../docs/source/designs/minitpu.rst).
 Building this model turned up nine places where that page disagreed with the
@@ -18,9 +18,8 @@ wrong** below.
 ## Quick start
 
 ```bash
-# the allo env sets LLVM_BUILD_DIR, not OMP_NUM_THREADS (CLAUDE.md)
 source $(conda info --base)/etc/profile.d/conda.sh && conda activate allo
-export OMP_NUM_THREADS=8   # LLVM_BUILD_DIR: set by the allo env (tools/llvm-allo)
+source scripts/host-env.sh   # host keys (LLVM_BUILD_DIR, OMP_NUM_THREADS, ...); scripts/host-setup.sh once per host
 export PYTHONPATH=$PWD
 
 python examples/minitpu/run.py --quick    # one 16x16x16 shape, ~2 min

@@ -53,6 +53,7 @@ import argparse
 import difflib
 import json
 import os
+import runpy
 import subprocess
 import sys
 import time
@@ -65,10 +66,11 @@ sys.path.insert(0, str(AGENT_DIR))
 
 import control  # noqa: E402
 
-ALLO_PYTHON = os.environ.setdefault(
-    "TINYTPU_ALLO_PYTHON", "/home/sk3463/miniconda3/envs/allo/bin/python")
-os.environ.setdefault("LLVM_BUILD_DIR",
-                      os.path.expanduser("~/tools/llvm-allo/build"))
+#: Host paths (allo/hostenv.py: the environment, ~/.config/allo/host.env, else
+#: $HOME/$USER-derived defaults), loaded by path: this runs without Allo's bindings.
+_host = runpy.run_path(str(REPO / "allo" / "hostenv.py"))["get"]
+ALLO_PYTHON = os.environ.setdefault("TINYTPU_ALLO_PYTHON", _host("ALLO_PYTHON"))
+os.environ.setdefault("LLVM_BUILD_DIR", _host("LLVM_BUILD_DIR"))
 os.environ.setdefault("OMP_NUM_THREADS", "8")
 
 #: The published design-level baseline, main @ 476a70d8: what `cosim.py` measures
@@ -465,7 +467,7 @@ def k7(run, work):
     # (b) accept.py refuses a diff that touches anything but the two files.
     for target, body in (
             (f"chia_agent/mapspace.py", "-DRAM, ARRAY = \"dram\", \"array\"\n"),
-            ("cosim.py", "-VITIS = \"/opt/xilinx/Vitis_HLS/2023.2/settings64.sh\"\n"),
+            ("cosim.py", "-import tempfile\n"),
             ("stress_isa.py", "-import itertools\n")):
         name = Path(target).name
         patch = (f"--- a/{name}\n+++ b/{name}\n@@ -1,1 +1,1 @@\n"

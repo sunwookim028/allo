@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 import allo
 import allo.dataflow as df
-from allo import RTLModule, Port, MemPort, HLSBlackBox
+from allo import RTLModule, Port, MemPort, HLSBlackBox, hostenv
 from allo.ir.types import int32, uint32, Stream
 
 RTL = Path(__file__).parent / "rtl"
@@ -69,7 +69,8 @@ def region(ip):
 
 @pytest.fixture
 def verilator():
-    tool = os.environ.get("VERILATOR") or shutil.which("verilator")
+    tool = hostenv.get("VERILATOR")
+    tool = tool if tool and os.path.exists(tool) else shutil.which("verilator")
     if not tool:
         pytest.skip("Verilator is not installed; set VERILATOR")
     return tool

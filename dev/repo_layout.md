@@ -635,7 +635,9 @@ deletion question for the owner and not a move to make unasked.
 
 Settled by the owner on 2026-11-30. zhang-21 (`zhang-21.ece.cornell.edu`,
 RHEL 8.10) is the project's main and only development host; ace-01, the
-earlier one, is history, and records made there say so. Four rules:
+earlier one, is history, and records made there say so. Five rules; the
+literal paths below are this host's inventory, and code never names them
+(rule 5):
 
 1. **`/opt` and `/work/shared/common` hold only what is too large to keep per
    user or needs a licence.** Vendor EDA lives under `/opt`. The shared LLVM
@@ -655,29 +657,41 @@ earlier one, is history, and records made there say so. Four rules:
    `~/tools/llvm-allo` (recipe only; zhang-21 uses the shared build above),
    `~/tools/gemmini` (pinned source copy).
 3. **Temporary outputs go on the local disk only**, in
-   `/scratch/sk3463/allo/<record-id>/`: one directory per dated record, named
+   `$ALLO_SCRATCH/<record-id>/` (here `/scratch/sk3463/allo`): one directory per dated record, named
    by that record, deleted once the record is on `main`; a periodic sweep
    removes the directories of merged records. Worktrees stay under
    `~/work/scratch/wt-<name>`, one per live branch, removed with the branch
    (the owner's own is `~/work/scratch/ace-demo`). `/home` (20 GB quota) holds
    no project files; `/tmp` holds nothing the project needs.
 4. **MiniTPU has exactly one clone on the host**, read-only, pinned at
-   `b3ba0a4d` (ISA `v1`): `/scratch/sk3463/minitpu` (remote
-   `sunwookim028/minitpu-tmp`); `$MINITPU_HOME` overrides. The harness's
-   Verilator builds of it go in that clone's ignored `.build/allo_harness/`,
-   so they are on local scratch by construction.
+   `b3ba0a4d` (ISA `v1`): `$MINITPU_HOME` (here `/scratch/sk3463/minitpu`;
+   remote `sunwookim028/minitpu-tmp`). The harness's
+   Verilator builds of it go in `$ALLO_SCRATCH/minitpu_harness_cache/`
+   (`$MINITPU_HARNESS_CACHE` overrides), keyed by the sources, the wrapper and
+   the toolchain (Verilator and C++ compiler, path and version), so the clone
+   is never written and no driver outlives its toolchain.
+5. **No server path is hard-coded** in code, scripts or docs: each is a host
+   key in `allo/hostenv.py` (`ALLO_TOOLS`, `VERILATOR`, `MINITPU_HOME`,
+   `ALLO_SCRATCH`, `LLVM_BUILD_DIR`, `ALLO_PYTHON`, `OPENRAM_*`, `MGC_HOME`,
+   `XILINX_VITIS_HLS`, `XILINX_VIVADO`, `XCELIUM_ROOT`, `GCC_TOOLSET`,
+   `OMP_NUM_THREADS`), resolved from the environment, then
+   `~/.config/allo/host.env`, then a default derived from `$HOME`/`$USER` and
+   the usual vendor locations. Run `scripts/host-setup.sh` once per host and
+   user (`--defaults` takes every default, `--show` prints what resolves and
+   from where); Python reads `allo.hostenv.get(KEY)`, shell sources
+   `scripts/host-env.sh`.
 
 | Location | What it holds |
 | --- | --- |
 | `/opt` | Vendor EDA (Xilinx, Siemens/Catapult, Cadence, Synopsys), licence-bound. Read only. |
 | `/work/shared/common` | Shared, too-large-per-user builds; for this project only `llvm-project-main/build-rhel8` (owner `hc676`). Read only. |
-| `~` | Dotfiles and licence files only, plus two symlinks: `~/work` -> `/work/shared/users/phd/sk3463/`, `~/tools` -> `~/work/tools`. |
+| `~` | Dotfiles, licence files and `.config/allo/host.env` (rule 5) only, plus two symlinks: `~/work` -> `/work/shared/users/phd/sk3463/`, `~/tools` -> `~/work/tools`. |
 | `~/work/allo` | The main checkout. Frozen except on an explicit merge by the owner. |
 | `~/work/envs/miniconda3` | Conda: envs `allo`, `allo-sc`, `allo-torch214`. Specs go in the fork's `envs/` (on `main` since 2026-10-31: `allo` only, one file per host; `allo-torch214` is recorded in `dev/toolchains.rst`). |
 | `~/work/tools` | The `sunwookim028/tools` clone (rule 2). |
 | `~/work/scratch/wt-*`, `~/work/scratch/ace-demo` | Worktrees, one per live branch; `ace-demo` is the owner's. |
-| `/scratch/sk3463/minitpu` | The one MiniTPU clone (rule 4). |
-| `/scratch/sk3463/allo/<record-id>/` | Run outputs, one directory per dated record (rule 3). Local disk, 400 GB. |
+| `/scratch/sk3463/minitpu` (`$MINITPU_HOME`) | The one MiniTPU clone (rule 4). |
+| `/scratch/sk3463/allo/<record-id>/` (`$ALLO_SCRATCH`) | Run outputs, one directory per dated record (rule 3). Local disk, 400 GB. |
 | `/tmp` | Nothing. |
 
 Not project-owned, though on the same disks: personal directories under

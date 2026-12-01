@@ -4,38 +4,45 @@
 #   source scripts/devtools/sysc_env.sh
 #
 # Everything that needs csim, csynth or RTL cosim needs this. Source it; do not exec it.
+# No server path is written here: the tool roots are host keys (MGC_HOME,
+# XCELIUM_ROOT, LLVM_BUILD_DIR, ...) from scripts/host-env.sh -- the environment,
+# then ~/.config/allo/host.env (scripts/host-setup.sh), then derived defaults.
 # =====================================================================================
 
 # --- conda -----------------------------------------------------------------------------
 # Must be an interactive-style activate. `conda run -n allo` is NOT equivalent: the JIT
 # simulator fails there with "Unknown function top".
-source /home/zsm9/miniconda3/etc/profile.d/conda.sh
+source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate allo
 
 # --- this checkout ---------------------------------------------------------------------
-# WITHOUT this the import silently grabs the INSTALLED /home/zsm9/allo instead of the
+# WITHOUT this the import silently grabs an INSTALLED allo instead of the
 # working tree, and you debug an emitter you are not editing.
-export PYTHONPATH=/home/zsm9/allo_sup${PYTHONPATH:+:$PYTHONPATH}
+_sysc_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+export PYTHONPATH=$_sysc_root${PYTHONPATH:+:$PYTHONPATH}
+source "$_sysc_root/scripts/host-env.sh"   # host keys
+unset _sysc_root
 
 # --- LLVM (JIT simulator only) ---------------------------------------------------------
-# build-rhel8 ONLY. Overriding this with plain build/ aborts on GLIBC_2.33.
-export LLVM_BUILD_DIR=/work/shared/common/llvm-project-main/build-rhel8
+# The host key; on zhang-21 the allo env sets the shared build-rhel8, and ONLY that one
+# works there (plain build/ aborts on GLIBC_2.33).
+export LLVM_BUILD_DIR
 
 # --- Catapult / SystemC ----------------------------------------------------------------
-export MGC_HOME=/opt/siemens/catapult/2024.2/Mgc_home
+export MGC_HOME                          # host key
 export SYSTEMC_HOME=$MGC_HOME/shared
-export MGLS_LICENSE_FILE=1717@en-license-05.coecis.cornell.edu
+export MGLS_LICENSE_FILE=${MGLS_LICENSE_FILE:-1717@en-license-05.coecis.cornell.edu}
 
 # --- Xcelium (RTL cosim) ---------------------------------------------------------------
-export NCSim_NC_ROOT=/opt/cadence/XCELIUM2403
+export NCSim_NC_ROOT=$XCELIUM_ROOT         # host key
 export NC_ROOT=$NCSim_NC_ROOT
-export CDS_LIC_FILE=5280@en-license-05.coecis.cornell.edu
+export CDS_LIC_FILE=${CDS_LIC_FILE:-5280@en-license-05.coecis.cornell.edu}
 
 # --- PATH ------------------------------------------------------------------------------
 # conda FIRST. The login profile puts $MGC_HOME/bin ahead of conda, and Catapult's python3
 # has no nanobind -- the subprocess that vhls/vitis csim builds spawn then fails, producing
 # mass FALSE test failures that look like emitter bugs.
-export PATH=/home/zsm9/miniconda3/envs/allo/bin:$MGC_HOME/bin:$NCSim_NC_ROOT/tools.lnx86/bin:$PATH
+export PATH=$CONDA_PREFIX/bin:$MGC_HOME/bin:$NCSim_NC_ROOT/tools.lnx86/bin:$PATH
 
 # --- SystemC compile flags -------------------------------------------------------------
 # -rpath so the compiled sim finds the SystemC runtime WITHOUT needing LD_LIBRARY_PATH.

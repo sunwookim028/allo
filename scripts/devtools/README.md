@@ -8,7 +8,7 @@ All of them assume:
 ```bash
 conda activate allo
 export OMP_NUM_THREADS=8
-export PYTHONPATH=/home/zsm9/allo_sup    # else the import grabs the installed allo
+export PYTHONPATH=<this checkout>    # else the import grabs an installed allo
 ```
 
 ## Pipeline introspection
@@ -46,6 +46,8 @@ python dump_stream_backends.py systemc
 
 ## Note
 
-These scripts hardcode `/home/zsm9/allo_sup`. That is deliberate — it defeats the
-two-checkouts trap where `import allo` silently picks up the installed `/home/zsm9/allo`
-instead of this working tree. If you move the checkout, update the paths.
+These scripts put their own checkout (found relative to the script) first on `sys.path`.
+That is deliberate — it defeats the two-checkouts trap where `import allo` silently picks
+up an installed allo instead of this working tree. Tool roots and output directories are
+host keys (`allo/hostenv.py`; `scripts/host-setup.sh` writes them once per host and user),
+never server paths written into a script.

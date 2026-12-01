@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import runpy
 import random
 import subprocess
 import time
@@ -56,10 +57,11 @@ LOCATION = os.environ.get("TINYTPU_VERTEX_LOCATION", "global")
 #: Test hook: an OpenAI-compatible endpoint instead of Vertex AI. Only
 #: `test_harness.py` sets it, to point opencode at `fake_model.py`.
 TEST_BASE_URL = os.environ.get("TINYTPU_OPENCODE_BASE_URL")
-ALLO_PYTHON = os.environ.get(
-    "TINYTPU_ALLO_PYTHON", "/home/sk3463/miniconda3/envs/allo/bin/python")
-LLVM_BUILD_DIR = os.environ.get(
-    "LLVM_BUILD_DIR", os.path.expanduser("~/tools/llvm-allo/build"))
+#: Host paths (allo/hostenv.py: the environment, ~/.config/allo/host.env, else
+#: $HOME/$USER-derived defaults), loaded by path: this runs without Allo's bindings.
+_host = runpy.run_path(str(REPO_ROOT / "allo" / "hostenv.py"))["get"]
+ALLO_PYTHON = os.environ.get("TINYTPU_ALLO_PYTHON") or _host("ALLO_PYTHON")
+LLVM_BUILD_DIR = _host("LLVM_BUILD_DIR")
 #: Paths whose working-tree copy must equal HEAD before a search starts. The
 #: evaluator reads them from git anyway; this makes a dirty tree loud.
 FROZEN_PATHS = [

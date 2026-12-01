@@ -615,6 +615,12 @@ on) while leaving the rest of the Vitis toolchain in place. Pass it to
 link). Any new Vitis flow on such a host needs the equivalent. Host toolchain
 details are on ``dev/toolchains.rst``.
 
+No server path is hard-coded in the fork's Vitis scripts (``cosim.py``'s
+``VITIS`` and the rest): they read the Vitis HLS root from the host key
+``XILINX_VITIS_HLS``, which ``scripts/host-setup.sh`` writes once per host and
+user to ``~/.config/allo/host.env`` (default: ``$XILINX_HLS``, else the pinned
+2023.2 under the usual install location).
+
 The opposite host exists too: where ``/usr/bin/ld`` is *older* than Vitis's
 2.37 (zhang-21: RHEL 8, binutils 2.30), ``-B/usr/bin`` fails the same link
 with ``unable to initialize decompress status for section .debug_info``,

@@ -10,8 +10,8 @@ import os
 import subprocess
 import sys
 
-# Import the allo checkout we are EDITING (/home/zsm9/allo_sup), not whatever
-# editable package happens to be installed (/home/zsm9/allo). Without this,
+# Import the allo checkout we are EDITING (this one), not whatever
+# editable package happens to be installed elsewhere. Without this,
 # running from examples/ picks up the installed package, which is an older
 # checkout missing newer bindings like emit_systemc. Prepend repo root (for
 # `import allo`) and tests/systemc/demos/ (for `import stream_producer_consumer`
@@ -37,6 +37,8 @@ _REPO_ROOT = _repo_root()
 sys.path.insert(0, os.path.join(_REPO_ROOT, "tests", "systemc", "demos"))
 sys.path.insert(0, _REPO_ROOT)
 
+from allo import hostenv  # noqa: E402
+
 BACKENDS = ["frontend", "vhls", "catapult", "systemc", "tapa", "ihls", "xls", "llvm", "ll"]
 
 
@@ -54,7 +56,7 @@ def run_one(which):
         if which == "llvm":
             print(txt)
             return
-        path = "/tmp/claude-1838657/stream_llvm.mlir"
+        path = os.path.join(hostenv.get("ALLO_SCRATCH"), "devtools", "stream_llvm.mlir")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         open(path, "w").write(txt)
         tr = os.path.join(os.getenv("LLVM_BUILD_DIR"), "bin", "mlir-translate")

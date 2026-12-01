@@ -12,8 +12,9 @@
 # II/latency). If the simulator were faithful, every run would print the same
 # (put_ok, got). If instead we see the values VARY across runs, that is the
 # non-determinism / timing-unfaithfulness we claimed.
+import os
 import sys
-sys.path.insert(0, "/home/zsm9/allo_sup")  # force the working checkout (two-checkouts trap)
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))  # force this checkout (two-checkouts trap)
 
 import numpy as np
 import allo

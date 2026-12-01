@@ -117,9 +117,7 @@ done
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate allo >/dev/null 2>&1   # its banner is not this script's output
 set -u                       # after activate: its scripts read unset vars
-# The env sets LLVM_BUILD_DIR (tools/llvm-allo), not OMP_NUM_THREADS (CLAUDE.md).
-export LLVM_BUILD_DIR=${LLVM_BUILD_DIR:-$HOME/tools/llvm-allo/build}
-export OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
+source "$ROOT/scripts/host-env.sh"   # host keys: LLVM_BUILD_DIR, OMP_NUM_THREADS, ... (env, ~/.config/allo/host.env, derived)
 export PYTHONPATH=$ROOT
 # A knob left in the caller's shell (TPU_SHAPES, TPU_AXI_LATENCY, TPU_TB, ...)
 # would change what is measured. The published numbers are the defaults.

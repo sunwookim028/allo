@@ -177,6 +177,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import runpy
 import re
 import secrets
 import shutil
@@ -622,10 +623,11 @@ def config_refusals(cfg: dict, ref: str) -> list[str]:
     out += proxy["envelope_refusals"]({"T": t, "MAXDIM": maxdim, "QD": qd})
     return out
 
-ALLO_PYTHON = os.environ.get(
-    "TINYTPU_ALLO_PYTHON", "/home/sk3463/miniconda3/envs/allo/bin/python")
-LLVM_BUILD_DIR = os.environ.get(
-    "LLVM_BUILD_DIR", os.path.expanduser("~/tools/llvm-allo/build"))
+#: Host paths (allo/hostenv.py: the environment, ~/.config/allo/host.env, else
+#: $HOME/$USER-derived defaults), loaded by path: this runs without Allo's bindings.
+_host = runpy.run_path(str(REPO / "allo" / "hostenv.py"))["get"]
+ALLO_PYTHON = os.environ.get("TINYTPU_ALLO_PYTHON") or _host("ALLO_PYTHON")
+LLVM_BUILD_DIR = _host("LLVM_BUILD_DIR")
 
 
 class Reject(Exception):

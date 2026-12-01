@@ -89,14 +89,16 @@ Checked directly:
    $ conda activate allo && echo "${LLVM_BUILD_DIR:-<unset>}"
    <unset>
 
-Neither ``conda activate allo`` nor ``conda run`` set it then, and the simulator asserts
-``LLVM_BUILD_DIR is not set`` without it. **Since 2026-10-31 the env does set it**
-on this host, to ``~/tools/llvm-allo/build`` (``conda env config vars``; see
-``dev/toolchains.rst``). Elsewhere, export your own:
+Neither ``conda activate allo`` nor ``conda run`` set it then (ace-01), and the
+simulator asserts ``LLVM_BUILD_DIR is not set`` without it. **Since 2026-10-31
+the env does set it** (``conda env config vars``; on zhang-21 to the shared
+build, see ``dev/toolchains.rst``). Outside the env the value is a host key,
+so set it once per host and user and source it:
 
 .. code-block:: bash
 
-   export LLVM_BUILD_DIR=/path/to/llvm-project/build
+   scripts/host-setup.sh            # once: writes ~/.config/allo/host.env
+   source scripts/host-env.sh       # LLVM_BUILD_DIR: the env's value, else host.env
 
 What survives of the original warning is the reason it was written: **which**
 build you point at matters. A build made against a newer glibc than the host's

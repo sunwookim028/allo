@@ -71,10 +71,12 @@ from pathlib import Path
 import numpy as np
 
 import allo
+from allo import hostenv
 from allo.ir.types import int32
 
 HERE = Path(__file__).resolve().parent
-VITIS_BIN = os.environ.get("CHIA_VITIS_BIN", "/opt/xilinx/Vitis_HLS/2023.2/bin")
+VITIS_BIN = (os.environ.get("CHIA_VITIS_BIN")  # host key XILINX_VITIS_HLS (allo.hostenv)
+             or os.path.join(hostenv.get("XILINX_VITIS_HLS", ""), "bin"))
 
 # -- the port probes ----------------------------------------------------------
 PN = 16

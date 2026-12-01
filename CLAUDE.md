@@ -19,7 +19,7 @@ proposing work.
 - **Settle before building:** layout, integration status, design target and
   flow maturity are written down on `main` before design work starts (D-6).
 - **MiniTPU is the owner's design** (one read-only clone at `$MINITPU_HOME`,
-  default `/scratch/sk3463/minitpu`, pinned in `dev/toolchains.rst`). It is built and validated unit by unit (D-7), never as a
+  default `/scratch/$USER/minitpu`, pinned in `dev/toolchains.rst`). It is built and validated unit by unit (D-7), never as a
   single-shot full core.
 - **Pin every external dependency** by commit, version or checksum, stand-ins
   included, in the same commit that adds it (`dev/toolchains.rst`).
@@ -62,16 +62,21 @@ Dev notes (not published):
 ## Quick pitfalls
 
 - **`LLVM_BUILD_DIR`** — `conda activate allo` (and `conda run -n allo`) sets it to the shared build `/work/shared/common/llvm-project-main/build-rhel8` (the one the bindings link against): **don't override it**; a wrong one gives `Unknown function <top>` from the simulator, and the old ace-01 paths (`/home/sk3463/llvm-allo-…`, `~/tools/llvm-allo/build`) do not exist on zhang-21. Where the env sets nothing, the simulator asserts `LLVM_BUILD_DIR is not set`. `dev/toolchains.rst`.
-- **Where files live** (zhang-21, 2026-11-30): tools under `~/tools/<tool>/` (the `sunwookim028/tools` recipes), run outputs only in `/scratch/sk3463/allo/<record-id>/`, worktrees in `~/work/scratch/wt-<name>`, nothing in `/home` or `/tmp`. `dev/repo_layout.md`.
+- **Where files live** (zhang-21, 2026-11-30): tools under `~/tools/<tool>/` (the `sunwookim028/tools` recipes), run outputs only in `$ALLO_SCRATCH/<record-id>/` (default `/scratch/$USER/allo`), worktrees in `~/work/scratch/wt-<name>`, nothing in `/home` or `/tmp`. `dev/repo_layout.md`.
 - **Scalar `@df.region()` args** — bare `int32` in `args=[...]` is **rejected** (PR #577); use `int32[1]` → `m_axi`.
 - **Region arg-order reordering**, **OMP segfault at exit**, one-process-per-MLIR-dump: see `docs/source/developer/pitfalls.rst`.
 - **CHIA loop** (`examples/tinytpu/chia_agent/`) spends real money on GCP: read `docs/source/extensions/chia.rst` first; paid runs go through `preflight.py` (CHIA2026 only, `CHIA_TOTAL_CAP_USD`), never commit `chia.env`, and run `test_harness.py` ($0) before any paid run.
 
 ## Environment
 
+No server path is hard-coded: run `scripts/host-setup.sh` once per host and
+user (it writes `~/.config/allo/host.env`; defaults derive from `$HOME`/`$USER`),
+and code reads the keys through `allo.hostenv.get` or `scripts/host-env.sh`.
+
 ```bash
+scripts/host-setup.sh                 # once per host and user (--defaults: no prompts; --show: what resolves)
 conda activate allo   # sets LLVM_BUILD_DIR: don't export it
-export OMP_NUM_THREADS=8   # the simulator sizes its OpenMP team itself now (limitations item 11)
+source scripts/host-env.sh            # the host keys: MINITPU_HOME, VERILATOR, OMP_NUM_THREADS=8, ...
 ```
 
 Golden test for the dataflow simulator:

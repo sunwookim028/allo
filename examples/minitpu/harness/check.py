@@ -45,6 +45,7 @@ import time
 import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+from allo import hostenv  # noqa: E402
 from examples.minitpu.harness import rtl, stimulus  # noqa: E402
 
 BACKENDS = ("simulator", "systemc")
@@ -194,7 +195,7 @@ def main(argv=None):
     ap.add_argument("--backend", action="append", choices=BACKENDS)
     ap.add_argument("--variant", action="append")
     ap.add_argument("--n", type=int, default=0, help="first n vectors only")
-    ap.add_argument("--project", default="/tmp/minitpu_harness_prj")
+    ap.add_argument("--project", default=os.path.join(hostenv.get("ALLO_SCRATCH"), "prj", "minitpu_harness_prj"))
     ap.add_argument("--inst", default=None, help="trace units: the RTL instance (default u.DEFAULT)")
     args = ap.parse_args(argv)
 

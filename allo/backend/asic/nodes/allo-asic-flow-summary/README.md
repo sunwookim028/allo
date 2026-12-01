@@ -24,7 +24,7 @@ this node actually executes. Export is disabled by default. Edit
 "google_sheets_enabled": True,
 "google_sheets_required": True,
 "google_sheets_credentials":
-    "/home/jb2698/.config/gspread/service_account.json",
+    "~/.config/gspread/service_account.json",
 "google_spreadsheet_id": "REPLACE_WITH_SPREADSHEET_ID",
 "google_worksheet_name": "Results",
 ```

@@ -1,7 +1,6 @@
 # Copyright Allo authors. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-import glob
 import os
 import re
 import shutil
@@ -662,13 +661,11 @@ def test_fp16_half_type_and_hls_math():
 
 def _vitis_include_dir():
     """Directory holding Vitis HLS' ``ap_int.h``, or None if unavailable."""
+    from allo import hostenv  # the host key's default searches the usual install location
+
     roots = [os.environ.get("XILINX_HLS"), os.environ.get("XILINX_VITIS")]
+    roots.append(hostenv.get("XILINX_VITIS_HLS"))
     candidates = [os.path.join(r, "include") for r in roots if r]
-    candidates += sorted(
-        glob.glob("/opt/xilinx/Vitis_HLS/*/include")
-        + glob.glob("/tools/Xilinx/Vitis_HLS/*/include"),
-        reverse=True,
-    )
     for cand in candidates:
         if os.path.isfile(os.path.join(cand, "ap_int.h")):
             return cand

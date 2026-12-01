@@ -229,7 +229,8 @@ that only ever passes proves nothing; these are why the passes above count.
 
 Running it
 ~~~~~~~~~~
-Needs Vivado's xsim on ``PATH`` (``/opt/xilinx/Vivado/2023.2/settings64.sh``) and the netlists,
+Needs Vivado's xsim (the scripts source ``$XILINX_VIVADO/settings64.sh``, a host key from
+``scripts/host-setup.sh``) and the netlists,
 which are **not** in this repository -- they are Catapult output from
 ``choonsik1/allo`` (branch ``SystemC-emitter``; there is no
 ``choonsik1/SystemC-emitter`` repository) at
@@ -255,7 +256,7 @@ A second simulator: Xcelium
 ``run_mulacc_xrun.sh`` is the Xcelium counterpart of ``run_mulacc.sh`` with the same arguments;
 ``REPRO.sh`` uses it with ``RUNNER=run_mulacc_xrun.sh``. It unsets ``LD_PRELOAD``, defaults
 ``CDS_LIC_FILE`` to ``5280@en-license-05.coecis.cornell.edu``, finds ``xrun`` at
-``/opt/cadence/XCELIUM2403/tools.lnx86/bin/xrun`` (override with ``XRUN``), and resolves Catapult
+``$XCELIUM_ROOT/tools.lnx86/bin/xrun`` (host key; override with ``XRUN``), and resolves Catapult
 library cells from ``$MGC_HOME/pkgs/siflibs``. Xcelium is installed on zhang-21; ``ace-01``, the
 earlier development host, never had it (see ``dev/toolchains.rst``).
 

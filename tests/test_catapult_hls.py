@@ -536,8 +536,8 @@ def test_ppa_tcl_runs_the_power_steps():
 def test_ppa_refuses_to_emit_an_unresolved_ncsim_root(monkeypatch, tmp_path):
     """Nothing resolves -> raise. NEVER emit an empty /NCSim/NC_ROOT.
 
-    On zhang-21 none of NC_ROOT / XCELIUM_HOME / CDS_INST_DIR are set and `xrun` is
-    not on PATH, so this is the live path there, not a hypothetical one. An empty
+    On a host with none of NC_ROOT / XCELIUM_HOME / CDS_INST_DIR / the host key
+    XCELIUM_ROOT and no `xrun` on PATH this is the live path, not a hypothetical one. An empty
     root would point Catapult at nothing, and a switching step that simulates nothing
     still "succeeds" -- the silent zero this mode exists to prevent.
     """
@@ -546,6 +546,7 @@ def test_ppa_refuses_to_emit_an_unresolved_ncsim_root(monkeypatch, tmp_path):
 
     for var in ("NC_ROOT", "XCELIUM_HOME", "CDS_INST_DIR"):
         monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr("allo.hostenv.get", lambda key, default=None: default)  # no host key
     monkeypatch.setattr(_shutil, "which", lambda name: None)
 
     for configs in ({}, {"ncsim_root": ""}, {"ncsim_root": "   "}, {"ncsim_root": None}):
@@ -571,6 +572,7 @@ def test_ncsim_root_from_xrun_skips_the_tools_component(monkeypatch, tmp_path):
 
     for var in ("NC_ROOT", "XCELIUM_HOME", "CDS_INST_DIR"):
         monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr("allo.hostenv.get", lambda key, default=None: default)  # no host key
     xrun = tmp_path / "XCELIUM2403" / "tools" / "bin" / "xrun"
     xrun.parent.mkdir(parents=True)
     xrun.write_text("")

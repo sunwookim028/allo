@@ -200,7 +200,7 @@ Rewritten, and why:
 
 ```bash
 conda activate allo
-export OMP_NUM_THREADS=8   # LLVM_BUILD_DIR: set by the allo env (tools/llvm-allo)
+source scripts/host-env.sh   # host keys (LLVM_BUILD_DIR, OMP_NUM_THREADS, ...); scripts/host-setup.sh once per host
 
 # 1. record the baselines (no patch), from inside the sandbox. ~8 min.
 python chia_abstraction/evaluate_abs.py --out .chia_scratch/baseline --record-baseline

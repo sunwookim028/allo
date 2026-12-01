@@ -28,10 +28,12 @@ channels in flight at once (descriptors are served in order).
 
 from __future__ import annotations
 
+import os
 import sys
 
 import numpy as np
 
+from allo import hostenv
 from allo.compose import Architecture, Channel, Memory, Port, unit
 
 from examples.minitpu.units.dma_addr_gen import addr  # noqa: F401  (issue calls it)
@@ -415,7 +417,7 @@ def main(argv=None):
     ap.add_argument("--backend", action="append", choices=("simulator", "systemc"))
     ap.add_argument("--inst", action="append")
     ap.add_argument("--seeds", type=int, default=3)
-    ap.add_argument("--project", default="/tmp/minitpu_selftimed_prj")
+    ap.add_argument("--project", default=os.path.join(hostenv.get("ALLO_SCRATCH"), "prj", "minitpu_selftimed_prj"))
     a = ap.parse_args(argv)
     bad = 0
     for inst in a.inst or ["core"]:

@@ -10,7 +10,8 @@ esac
 TAGEXTRA=$(echo "$*" | tr -s ' ' '_' | tr -cd 'A-Za-z0-9_=')
 W="$S/ma_${V}${TAGEXTRA}"
 rm -rf "$W"; mkdir -p "$W"; cd "$W"
-source /opt/xilinx/Vivado/2023.2/settings64.sh >/dev/null 2>&1 || true
+source "$(cd "$(dirname "$0")/../../.." && pwd)/scripts/host-env.sh"   # host keys (XILINX_VIVADO, ...)
+source "$XILINX_VIVADO/settings64.sh" >/dev/null 2>&1 || true
 xvlog -d $B -d "TAG=\"$V$TAGEXTRA\"" "$@" \
       "$S/../noc/rtl/$V/rtl.v" "$S/mgc_shim.v" "$S/tb_mulacc.v" > xvlog.log 2>&1 \
   || { echo "XVLOG FAILED"; tail -20 xvlog.log; exit 1; }

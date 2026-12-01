@@ -453,8 +453,9 @@ def _seed_vcd():
     ``PASS <tb>`` check does not apply."""
     from examples.minitpu.harness import vcd_seed  # noqa: F401
     home = rtl.minitpu_home()
-    cache = os.environ.get("MINITPU_HARNESS_CACHE", os.path.join(home, ".build", "allo_harness"))
+    cache = rtl.harness_cache()
     h = hashlib.sha256(SEED_TB.encode())
+    h.update(rtl.toolchain_id().encode())  # never reuse a build from another toolchain
     for s in SEED_SOURCES + [f"tb/{SEED_TB}.sv"]:
         with open(os.path.join(home, s), "rb") as f:
             h.update(f.read())

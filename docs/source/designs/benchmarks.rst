@@ -1979,7 +1979,7 @@ Reproducing
 .. code-block:: bash
 
    source $(conda info --base)/etc/profile.d/conda.sh && conda activate allo
-   export OMP_NUM_THREADS=8   # LLVM_BUILD_DIR: set by the allo env (tools/llvm-allo)
+   source scripts/host-env.sh   # host keys (LLVM_BUILD_DIR, OMP_NUM_THREADS, ...); scripts/host-setup.sh once per host
    export PYTHONPATH=$PWD
    cd examples/tinytpu
 
@@ -2020,9 +2020,10 @@ Gemmini, in a **separate shell** (``env.sh`` replaces the ``allo`` conda env):
 
 .. code-block:: bash
 
-   R=/home/sk3463/chipyard/generators/gemmini/software/gemmini-rocc-tests
+   CHIPYARD=<your Chipyard checkout>     # not a host key: Gemmini's own toolchain
+   R=$CHIPYARD/generators/gemmini/software/gemmini-rocc-tests
    cp examples/tinytpu/gemmini/allo_bare_steady.c $R/bareMetalC/
-   cd /home/sk3463/chipyard && source env.sh
+   cd $CHIPYARD && source env.sh
    make -C $R/build/bareMetalC -f $R/bareMetalC/Makefile \
         abs_top_srcdir=$R XLEN=64 src_dir=$R/bareMetalC allo_bare_steady-baremetal
    cd sims/verilator

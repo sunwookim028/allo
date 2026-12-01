@@ -268,7 +268,7 @@ Running it
 ``$0``, no model, before anything is spent::
 
     conda activate allo
-    export OMP_NUM_THREADS=8   # LLVM_BUILD_DIR: set by the allo env (tools/llvm-allo)
+    source scripts/host-env.sh   # host keys (LLVM_BUILD_DIR, OMP_NUM_THREADS, ...); scripts/host-setup.sh once per host
     examples/tinytpu/reproduce_codesign.sh mapspace   # ~2 s
     examples/tinytpu/reproduce_codesign.sh control    # ~3 min
     examples/tinytpu/chia_agent/test_codesign.py      # ~7 min

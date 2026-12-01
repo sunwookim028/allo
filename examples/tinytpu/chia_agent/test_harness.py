@@ -62,6 +62,7 @@ import asyncio
 import difflib
 import json
 import os
+import runpy
 import re
 import subprocess
 import sys
@@ -75,10 +76,11 @@ REPO = AGENT_DIR.parents[2]
 PKG = "examples/tinytpu"
 sys.path.insert(0, str(AGENT_DIR))
 
-ALLO_PYTHON = os.environ.setdefault(
-    "TINYTPU_ALLO_PYTHON", "/home/sk3463/miniconda3/envs/allo/bin/python")
-LLVM_BUILD_DIR = os.environ.setdefault(
-    "LLVM_BUILD_DIR", os.path.expanduser("~/tools/llvm-allo/build"))
+#: Host paths (allo/hostenv.py: the environment, ~/.config/allo/host.env, else
+#: $HOME/$USER-derived defaults), loaded by path: this runs without Allo's bindings.
+_host = runpy.run_path(str(REPO / "allo" / "hostenv.py"))["get"]
+ALLO_PYTHON = os.environ.setdefault("TINYTPU_ALLO_PYTHON", _host("ALLO_PYTHON"))
+LLVM_BUILD_DIR = os.environ.setdefault("LLVM_BUILD_DIR", _host("LLVM_BUILD_DIR"))
 os.environ.setdefault("OMP_NUM_THREADS", "8")
 os.environ["PATH"] = f"{AGENT_DIR / 'node_modules/.bin'}:{os.environ['PATH']}"
 # No path in this test may reach a paid model: drop every cloud credential

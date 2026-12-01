@@ -309,6 +309,11 @@ glibc 2.28), the project's development host since 2026-11-30, and all Catapult s
 there. ``ace-01``, where most other work was done until October 2026, never had it, so older
 Catapult material written there is a handoff (see ``dev/toolchains.rst``).
 
+No server path is hard-coded: ``MGC_HOME`` and ``XCELIUM_ROOT`` are host keys that
+``scripts/host-setup.sh`` writes once per host and user to ``~/.config/allo/host.env``
+(defaults: the current value, else the pinned version under the usual ``/opt`` location);
+``source scripts/host-env.sh`` exports them. The ``/opt`` paths below are zhang-21's inventory.
+
 Installation
 ~~~~~~~~~~~~
 Two versions are installed under ``/opt/siemens/catapult/``:
@@ -330,15 +335,16 @@ Use the environment module if it is available, and set the path by hand otherwis
    # Option A: module (sets MGC_HOME and updates PATH)
    module load mentor-Catapult_synthesis_10.5a
 
-   # Option B: manual path, if the module is not installed
-   export MGC_HOME=/opt/siemens/catapult/2024.2/Mgc_home   # on zhang-21; the /Mgc_home component is part of the root
+   # Option B: the host key, if the module is not installed (the /Mgc_home component is part of the root)
+   source scripts/host-env.sh      # MGC_HOME from ~/.config/allo/host.env, else <catapult>/<2024.2>/Mgc_home
    export PATH=$MGC_HOME/bin:$PATH
 
    catapult -version
    # Expected: Catapult Ultra 2024.2 (build ...)
 
-If ``MGC_HOME`` is unset, the Allo backend also searches ``/opt/siemens/catapult/<version>/`` and
-picks the most recent version (``_find_catapult_binary`` in ``allo/backend/hls.py``).
+If ``MGC_HOME`` is unset, the Allo backend uses the host key (``~/.config/allo/host.env``, else the
+pinned or newest ``<version>/Mgc_home`` under the Siemens install location;
+``_find_catapult_binary`` in ``allo/backend/hls.py``).
 
 Catapult ships its own AC datatypes headers under ``$MGC_HOME/shared/include/`` (``ac_int.h``,
 ``ac_fixed.h``, ``ac_channel.h``, ``ac_std_float.h``, ``ac_math/``), so no separate install is
@@ -391,14 +397,15 @@ host. Right machine, wrong port, so the server replies and the checkout still fa
 Running Catapult by Hand
 ------------------------
 A minimal Catapult project needs two files, ``kernel.cpp`` (the top function and its
-sub-functions) and ``run.tcl``. On zhang-21, put projects on the local disk under
-``/scratch/$USER/allo/<record-id>/`` (400 GB local), one directory per dated record, not under
+sub-functions) and ``run.tcl``. Put projects on the local disk under
+``$ALLO_SCRATCH/<record-id>/`` (host key; default ``/scratch/$USER/allo``, 400 GB local on
+zhang-21), one directory per dated record, not under
 ``/work/`` (NFS), ``/home`` or ``/tmp`` (``dev/repo_layout.md``, "Where files live"):
 
 .. code-block:: bash
 
-   mkdir -p /scratch/$USER/allo/<record-id>/my_design.prj
-   cd /scratch/$USER/allo/<record-id>/my_design.prj
+   mkdir -p $ALLO_SCRATCH/<record-id>/my_design.prj
+   cd $ALLO_SCRATCH/<record-id>/my_design.prj
    catapult -shell -f run.tcl 2>&1 | tee catapult.log
 
 ``-shell`` runs headless. Synthesis typically takes 1-5 minutes for small designs. A minimal
@@ -540,7 +547,7 @@ Quick start
 
 .. code-block:: bash
 
-   export MGC_HOME=/opt/siemens/catapult/2024.2/Mgc_home
+   source scripts/host-env.sh      # MGC_HOME, XCELIUM_ROOT (host keys; scripts/host-setup.sh once)
    export PATH=$MGC_HOME/bin:$PATH
    export MGLS_LICENSE_FILE=1717@en-license-05.coecis.cornell.edu   # Catapult + PowerPro
    export CDS_LIC_FILE=...                                          # Xcelium, for the switching sim
@@ -549,8 +556,8 @@ Quick start
 
    **Expect to pass** ``configs={"ncsim_root": ...}``. The switching simulation runs in Xcelium,
    and the backend looks for it in ``configs["ncsim_root"]``, then ``$NC_ROOT`` / ``$XCELIUM_HOME``
-   / ``$CDS_INST_DIR``, then ``xrun`` on ``PATH``. On zhang-21 **none of those are set**, so the
-   explicit config is what works there; on a host configured like it, a run without one fails
+   / ``$CDS_INST_DIR``, then the host key ``XCELIUM_ROOT`` (``scripts/host-setup.sh``), then
+   ``xrun`` on ``PATH``. On a host where none of those resolves, a run without the config fails
    immediately at ``build()``. Nothing is guessed and no path is compiled in: rather than emit a
    tcl with an empty ``/NCSim/NC_ROOT`` -- which would run no simulation and report zero power --
    the build raises.
@@ -564,7 +571,7 @@ Quick start
        project="my_ppa_project",
        configs={
            "testbench": "tb.cpp",       # REQUIRED: CCS_MAIN + CCS_DESIGN(top)(...)
-           "ncsim_root": "/opt/cadence/XCELIUM2403",   # Xcelium root; zhang-21's, as an example
+           "ncsim_root": hostenv.get("XCELIUM_ROOT"),   # from allo import hostenv
            "clock_period": 5.0,         # ns
            "library": "nangate-45nm_beh",
        },
@@ -639,8 +646,8 @@ Reference
        with ``-exclude true`` (compiled for verification, never synthesized).
    * - ``configs["ncsim_root"]``
      - Xcelium install root (the directory holding ``bin/xrun``). Falls back to ``$NC_ROOT``,
-       ``$XCELIUM_HOME``, ``$CDS_INST_DIR``, then ``xrun`` on ``PATH``. No default path is
-       compiled in; the build fails if none resolves.
+       ``$XCELIUM_HOME``, ``$CDS_INST_DIR``, the host key ``XCELIUM_ROOT``, then ``xrun`` on
+       ``PATH``. No default path is compiled in; the build fails if none resolves.
    * - ``configs["switching_activity_type"]``
      - ``saif`` by default. Catapult's own default, FSDB, needs Verdi (``$NOVAS_INST_DIR``).
    * - ``configs["use_ccs_block"]``
@@ -678,8 +685,8 @@ Limits and known failures
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 * No testbench, no power: ``build()`` raises. This is the intended behaviour.
 * No Xcelium root resolvable: ``build()`` raises rather than emitting a tcl with an empty
-  ``NC_ROOT`` that silently runs no simulation. Discovery from the environment finds nothing on a
-  host like zhang-21, where none of the variables are set -- pass ``ncsim_root``.
+  ``NC_ROOT`` that silently runs no simulation. Where neither the variables nor the host key
+  ``XCELIUM_ROOT`` resolve, pass ``ncsim_root``.
 * Zero dynamic power, a missing ``power.rpt``, or 0 % SAIF annotation after a run: ``mod()`` raises
   instead of printing a zero.
 * ``synth_top`` (synthesizing a submodule) is untested with ppa: SCVerify wraps the design top, so

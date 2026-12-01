@@ -38,6 +38,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import runpy
 import random
 import subprocess
 import sys
@@ -73,10 +74,11 @@ MODEL = os.environ.get("CHIA_ABS_MODEL",
 PROJECT = os.environ.get("GOOGLE_CLOUD_PROJECT")
 LOCATION = os.environ.get("TINYTPU_VERTEX_LOCATION", "global")
 TEST_BASE_URL = os.environ.get("TINYTPU_OPENCODE_BASE_URL")
-ALLO_PYTHON = os.environ.get(
-    "TINYTPU_ALLO_PYTHON", "/home/sk3463/miniconda3/envs/allo/bin/python")
-LLVM_BUILD_DIR = os.environ.get(
-    "LLVM_BUILD_DIR", os.path.expanduser("~/tools/llvm-allo/build"))
+#: Host paths (allo/hostenv.py: the environment, ~/.config/allo/host.env, else
+#: $HOME/$USER-derived defaults), loaded by path: this runs without Allo's bindings.
+_host = runpy.run_path(str(REPO / "allo" / "hostenv.py"))["get"]
+ALLO_PYTHON = os.environ.get("TINYTPU_ALLO_PYTHON") or _host("ALLO_PYTHON")
+LLVM_BUILD_DIR = _host("LLVM_BUILD_DIR")
 DEFAULT_CALL_USD = 3.5
 RATE_LIMIT_RETRIES = 6
 RATE_LIMIT_BACKOFF = 45.0

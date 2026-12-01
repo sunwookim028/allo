@@ -41,6 +41,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
@@ -54,8 +55,10 @@ AGENT_DIR = Path(__file__).resolve().parent
 #: `examples/` mid-evaluation reads as tamper).
 REPO = Path(os.environ.get("TINYTPU_REPO", "")) or AGENT_DIR.parents[2]
 PKG = "examples/tinytpu"
-ALLO_PYTHON = os.environ.get(
-    "TINYTPU_ALLO_PYTHON", "/home/sk3463/miniconda3/envs/allo/bin/python")
+#: Host paths (allo/hostenv.py: the environment, ~/.config/allo/host.env, else
+#: $HOME/$USER-derived defaults), loaded by path: this runs without Allo's bindings.
+_host = runpy.run_path(str(AGENT_DIR.parents[2] / "allo" / "hostenv.py"))["get"]
+ALLO_PYTHON = os.environ.get("TINYTPU_ALLO_PYTHON") or _host("ALLO_PYTHON")
 
 SHAPES = [(4, 4, 4), (8, 8, 8), (12, 12, 12), (16, 16, 8), (16, 16, 16)]
 #: Files the mapper's import chain needs, from git.

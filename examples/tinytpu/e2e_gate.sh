@@ -74,8 +74,7 @@ done
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate allo
 set -u                       # after activate: its scripts read unset vars
-export LLVM_BUILD_DIR=${LLVM_BUILD_DIR:-$HOME/tools/llvm-allo/build}
-export OMP_NUM_THREADS=${OMP_NUM_THREADS:-8}
+source "$ROOT/scripts/host-env.sh"   # host keys: LLVM_BUILD_DIR, OMP_NUM_THREADS, ... (env, ~/.config/allo/host.env, derived)
 export PYTHONPATH=$ROOT
 
 # A TPU_* knob left in the caller's shell would change the configuration

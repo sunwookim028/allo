@@ -10,9 +10,12 @@
 #   => To observe an individual pass in isolation you must apply NO primitive and
 #      drive the PassManager by hand. That is Demo B.
 #
-# Run:  cd /home/zsm9/allo_sup && conda activate allo && python dump_ir_passes.py
+# Run:  cd <this checkout> && conda activate allo && python scripts/devtools/dump_ir_passes.py
 import io
+import os
+
 import allo
+from allo import hostenv
 from allo.ir.types import int32
 from allo._mlir.dialects import allo as allo_d
 from allo._mlir.passmanager import PassManager
@@ -103,7 +106,9 @@ buf.seek(0)
 dump("B5  TRANSLATION emit_vhls: final HLS C++ -- one add feeding one mul.", buf.read())
 
 
-OUT = "/home/zsm9/pe_core_implementation/Allo_extension/IR_PER_PASS_WALKTHROUGH.txt"
+OUT = os.environ.get("IR_WALKTHROUGH_OUT") or os.path.join(  # host key ALLO_SCRATCH
+    hostenv.get("ALLO_SCRATCH"), "devtools", "IR_PER_PASS_WALKTHROUGH.txt")
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, "w") as f:
     f.write("Allo IR per-PASS walkthrough (each MLIR pass run individually).\n\n")
     f.write("KEY FINDING: every schedule primitive (sch.split/pipeline/...) is\n")

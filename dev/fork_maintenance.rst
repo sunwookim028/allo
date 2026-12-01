@@ -117,7 +117,7 @@ Feature work goes in a worktree, ``~/work/scratch/wt-<name>``, one per live
 branch (the owner's own is ``~/work/scratch/ace-demo``), and the worktree is
 removed when its branch merges. Run outputs do not go in the worktree, nor in
 ``/home`` or ``/tmp``: they go on the local disk in
-``/scratch/sk3463/allo/<record-id>/``, one directory per dated record (the
+``$ALLO_SCRATCH/<record-id>/`` (host key; here ``/scratch/sk3463/allo``), one directory per dated record (the
 record names it), deleted once the record is on ``main``; a periodic sweep
 removes the directories of merged records. Before removing a worktree:
 

@@ -6,7 +6,7 @@ consumer declared before its producer reads an empty stream.
 Runs `df.build(target="vitis_hls", mode="csim")` -- which is Allo's own g++
 build of kernel.cpp against the Vitis HLS headers (IPModule, link_hls=True),
 not `csim_design` -- twice: producer-first and consumer-first. Needs
-/opt/xilinx/Vitis_HLS/2023.2/settings64.sh sourced (vitis_hls on PATH)."""
+$XILINX_VITIS_HLS/settings64.sh sourced (vitis_hls on PATH)."""
 import os
 import shutil
 import traceback

@@ -207,7 +207,8 @@ Setup from zero
    mkdir -p ~/.local/allo-bin && ln -sf /usr/lib/llvm-18/bin/ld.lld ~/.local/allo-bin/
    export PATH=~/.local/allo-bin:$PATH        # cmake wants `ld.lld`; Ubuntu ships `ld.lld-18`
 
-   # 2. Vitis HLS 2023.2 at /opt/xilinx/Vitis_HLS/2023.2 (C-synthesis needs no licence)
+   # 2. Vitis HLS 2023.2 (C-synthesis needs no licence); then record where it is:
+   #    scripts/host-setup.sh   (XILINX_VITIS_HLS; default: the usual /opt/xilinx location)
 
    # 3. source and build  (~40 min on 144 cores, ~35 GB)
    git clone git@github.com:sunwookim028/allo.git ~/allo
@@ -402,7 +403,7 @@ Toolchain:
      - Notes
    * - Vitis HLS / Vitis / Vivado
      - 2023.2
-     - ``/opt/xilinx/*/2023.2``; ``settings64.sh`` must be sourced
+     - host keys ``XILINX_VITIS_HLS`` / ``XILINX_VIVADO`` (``scripts/host-setup.sh``); ``settings64.sh`` must be sourced
    * - Target part
      - ``xcu55c-fsvh2892-2L-e``
      - Alveo U55C, 300 MHz target

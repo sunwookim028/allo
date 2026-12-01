@@ -57,11 +57,15 @@ assumed, because the wrapper naming is Vitis's to change.
 import argparse
 import os
 import re
+import runpy
 import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VITIS_SETTINGS = "/opt/xilinx/Vitis_HLS/2023.2/settings64.sh"
+_host = runpy.run_path(os.path.join(HERE, "..", "..", "allo", "hostenv.py"))["get"]  # host paths
+# Vitis HLS's settings script: host key XILINX_VITIS_HLS (allo/hostenv.py;
+# ~/.config/allo/host.env, else $XILINX_HLS, else /opt/xilinx/Vitis_HLS/<2023.2>).
+VITIS_SETTINGS = os.path.join(_host("XILINX_VITIS_HLS", ""), "settings64.sh")
 TOP = "apatb_tinytpu_isa_top"
 DUT_INST = "AESL_inst_tinytpu_isa"
 DUT_PATH = f"/{TOP}/{DUT_INST}"
