@@ -64,6 +64,22 @@ def _vendor(pattern, pinned=None, suffix="", aliases=()):
     return default
 
 
+def _conda_python(env):
+    """``env``'s python: the active prefix if it is ``env``, else
+    ``<conda base>/envs/<env>/bin/python`` from ``$CONDA_EXE``, else empty."""
+
+    def default(_get):
+        prefix = os.environ.get("CONDA_PREFIX", "")
+        if prefix and os.path.basename(prefix) == env:
+            return os.path.join(prefix, "bin", "python")
+        exe = os.environ.get("CONDA_EXE", "")
+        if exe:
+            return os.path.join(os.path.dirname(os.path.dirname(exe)), "envs", env, "bin", "python")
+        return ""
+
+    return default
+
+
 def _join(key, *parts):
     return lambda get_: os.path.join(get_(key), *parts)
 
@@ -81,6 +97,8 @@ KEYS = [
      "run outputs, one directory per record; default /scratch/$USER/allo"),
     ("LLVM_BUILD_DIR", "dir", _join("ALLO_TOOLS", "llvm-allo", "build"),
      "LLVM build the bindings link against; default: the current value, else $ALLO_TOOLS/llvm-allo/build"),
+    ("ALLO_PYTHON", "file", _conda_python("allo"),
+     "the allo env's python; default $CONDA_PREFIX/bin/python if that env is allo, else <conda base>/envs/allo/bin/python"),
     ("OPENRAM_HOME", "dir", _join("ALLO_TOOLS", "openram", "src", "compiler"),
      "OpenRAM compiler; default $ALLO_TOOLS/openram/src/compiler"),
     ("OPENRAM_TECH", "dir", _join("ALLO_TOOLS", "openram", "src", "technology"),

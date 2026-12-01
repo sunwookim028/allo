@@ -63,6 +63,7 @@ import time
 
 import numpy as np
 
+from allo import hostenv
 from allo.compose import Architecture, Channel, Memory, unit
 from allo.ir.types import UInt, int32, uint1  # noqa: F401  (names the bodies use)
 
@@ -460,7 +461,7 @@ def main(argv=None):
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--backend", action="append", choices=("simulator", "systemc"))
-    ap.add_argument("--project", default="/tmp/u4_flush_prj")
+    ap.add_argument("--project", default=os.path.join(hostenv.get("ALLO_SCRATCH"), "prj", "u4_flush_prj"))
     ap.add_argument("--case", nargs=3, metavar=("TRACE", "FORM", "BACKEND"))
     ap.add_argument("--form", action="append", choices=("flush", "drain", "epoch"))
     a = ap.parse_args(argv)

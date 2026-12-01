@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import tempfile
 
+from .. import hostenv
 from .ip import IPModule, STREAM, IP_SIM_INCLUDE_DIR, parse_cpp_function
 
 
@@ -365,8 +366,10 @@ class RTLModule(IPModule):
     or ready/valid core pins with an explicit ReadyValidAdapter contract.
 
     Verilator (simulation and ``validate_rtl`` only): the binary is
-    ``verilator=`` if given, else ``$VERILATOR``, else ``verilator`` on
-    ``PATH``; ``dev/toolchains.rst`` pins the one this fork is tested with
+    ``verilator=`` if given, else ``$VERILATOR``, else the host key
+    ``VERILATOR`` (``allo.hostenv``: ``~/.config/allo/host.env``, else
+    ``$ALLO_TOOLS/verilator/env/bin/verilator``) if it exists, else
+    ``verilator`` on ``PATH``; ``dev/toolchains.rst`` pins the one this fork is tested with
     (5.052). ``verilator_args`` (a list, or one shell-quoted string) is
     appended to both Verilator invocations -- the ``--json-only`` validation
     and the ``--cc --build`` model build -- e.g. ``["-Wno-fatal",
@@ -738,9 +741,14 @@ class RTLModule(IPModule):
         return adapted
 
     def _tool(self):
-        binary = (
-            self.verilator or os.environ.get("VERILATOR") or shutil.which("verilator")
-        )
+        binary = self.verilator or os.environ.get("VERILATOR")
+        if not binary:
+            # The host key's derived default ($ALLO_TOOLS/verilator/env/bin/verilator,
+            # or ~/.config/allo/host.env), then PATH.
+            pinned = hostenv.get("VERILATOR")
+            binary = (
+                pinned if pinned and os.path.exists(pinned) else shutil.which("verilator")
+            )
         if not binary:
             raise RuntimeError(
                 "Verilator is required for RTL simulation/validation; set VERILATOR or PATH"

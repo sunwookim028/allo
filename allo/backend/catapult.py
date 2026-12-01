@@ -7,6 +7,7 @@ import shutil
 import subprocess
 
 import numpy as np
+from .. import hostenv
 from .utils import format_str
 from ..ir.transform import find_func_in_module
 from ..utils import get_func_inputs_outputs
@@ -260,10 +261,10 @@ def resolve_ncsim_root(configs=None):
     Resolution order (first hit wins):
       1. configs["ncsim_root"]
       2. $NC_ROOT / $XCELIUM_HOME / $CDS_INST_DIR
-      3. the install root above `xrun` on PATH
+      3. the host key XCELIUM_ROOT (allo.hostenv; scripts/host-setup.sh), if a directory
+      4. the install root above `xrun` on PATH
     Raises ValueError when nothing resolves, rather than emitting a default path that
-    only exists on one host OR an empty root that silently runs no simulation. On
-    zhang-21 none of 1-3 are set, so the explicit config is the one that works.
+    only exists on one host OR an empty root that silently runs no simulation.
     """
     configs = configs or {}
     # A blank or whitespace-only value is NOT a root. Treated as given it would emit
@@ -286,6 +287,11 @@ def resolve_ncsim_root(configs=None):
         cand = os.environ.get(var)
         if cand and os.path.isdir(cand):
             return cand
+    # The host key (allo.hostenv: $XCELIUM_ROOT, ~/.config/allo/host.env, else an
+    # existing /opt/cadence/XCELIUM* -- a real directory, never a guess).
+    cand = hostenv.get("XCELIUM_ROOT")
+    if cand and os.path.isdir(cand):
+        return cand
     xrun = shutil.which("xrun")
     if xrun:
         root = os.path.dirname(os.path.dirname(os.path.realpath(xrun)))
@@ -300,18 +306,16 @@ def resolve_ncsim_root(configs=None):
     # NOTHING RESOLVED -> raise. Emitting the tcl with an empty (or guessed) NC_ROOT
     # would send Catapult looking at nothing, and a switching step that simulates
     # nothing still "succeeds" -- exactly the silent zero this mode exists to prevent.
-    # MEASURED: on zhang-21, NC_ROOT, XCELIUM_HOME and CDS_INST_DIR are all unset and
+    # MEASURED (before the host key): on zhang-21, NC_ROOT, XCELIUM_HOME and CDS_INST_DIR are unset and
     # `xrun` is not on PATH, so discovery finds nothing there and the explicit config
     # is what works. Hence it is named first.
     raise ValueError(
         "mode=\"ppa\" runs an RTL simulation to get switching activity, and no "
         "Xcelium install was found -- so nothing is emitted, because a tcl with an "
         "empty /NCSim/NC_ROOT simulates nothing and reports a power of zero.\n"
-        "Pass it explicitly: configs={'ncsim_root': '<xcelium root>'}. That is what "
-        "works on a host where none of the environment variables are set (zhang-21 is "
-        "one: there the root is /opt/cadence/XCELIUM2403, whose binaries live under "
-        "tools/bin and tools.lnx86/bin -- an EXAMPLE, not a default; no site's path is "
-        "compiled in).\n"
+        "Pass it explicitly: configs={'ncsim_root': '<xcelium root>'} (the directory "
+        "whose tools.lnx86/bin holds xrun; no site's path is compiled in), or set the "
+        "host key XCELIUM_ROOT once with scripts/host-setup.sh.\n"
         "Otherwise export NC_ROOT, XCELIUM_HOME or CDS_INST_DIR, or put `xrun` on "
         "PATH. Xcelium also needs its licence: export CDS_LIC_FILE.\n"
         "Catapult's default simulator is QuestaSim; this flow does not use it because "

@@ -76,29 +76,28 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-
-DEFAULT_MINITPU_HOME = "/scratch/sk3463/minitpu"  # zhang-21 (dev/repo_layout.md)
+from allo import hostenv
 
 
 def minitpu_home():
-    """The pinned MiniTPU clone: ``$MINITPU_HOME``, else the host's one clone."""
-    for p in (os.environ.get("MINITPU_HOME"), DEFAULT_MINITPU_HOME):
-        if p and os.path.isdir(p):
-            return p
+    """The pinned MiniTPU clone: host key ``MINITPU_HOME`` (``allo.hostenv``:
+    the environment, ``~/.config/allo/host.env``, else ``/scratch/$USER/minitpu``)."""
+    p = hostenv.get("MINITPU_HOME")
+    if p and os.path.isdir(p):
+        return p
     raise RuntimeError(
-        f"No MiniTPU clone: set MINITPU_HOME to a clone at b3ba0a4d "
-        f"(default {DEFAULT_MINITPU_HOME})."
+        f"No MiniTPU clone at {p!r}: set MINITPU_HOME (scripts/host-setup.sh) "
+        f"to a clone at b3ba0a4d."
     )
 
 
 def _verilator():
-    """``$VERILATOR``, else the pinned tool's env (``~/tools/verilator``), else PATH."""
-    if os.environ.get("VERILATOR"):
-        return os.environ["VERILATOR"]
-    pinned = os.path.expanduser("~/tools/verilator/env/bin/verilator")
-    if os.path.exists(pinned):
+    """Host key ``VERILATOR`` (default ``$ALLO_TOOLS/verilator/env/bin/verilator``)
+    if it exists, else ``verilator`` on PATH."""
+    pinned = hostenv.get("VERILATOR")
+    if pinned and os.path.exists(pinned):
         return pinned
-    return shutil.which("verilator") or "verilator"
+    return shutil.which("verilator") or pinned or "verilator"
 
 
 def build_env():
@@ -114,12 +113,13 @@ def build_env():
 def _cxx():
     """A g++ new enough for Verilator 5's runtime headers.
 
-    RHEL 8's g++ 8.5 is too old; gcc-toolset-13 is used when present.
+    RHEL 8's g++ 8.5 is too old; host key ``GCC_TOOLSET``'s g++ is used when present.
     """
     if os.environ.get("CXX"):
         return os.environ["CXX"]
-    gts = "/opt/rh/gcc-toolset-13/root/usr/bin/g++"
-    return gts if os.path.exists(gts) else "g++"
+    toolset = hostenv.get("GCC_TOOLSET")
+    gts = toolset and os.path.join(toolset, "root", "usr", "bin", "g++")
+    return gts if gts and os.path.exists(gts) else "g++"
 
 
 @dataclass

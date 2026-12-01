@@ -23,6 +23,7 @@ import concurrent.futures
 import contextlib
 import dataclasses
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -38,13 +39,17 @@ sys.dont_write_bytecode = True
 
 HERE = pathlib.Path(__file__).resolve().parent
 PIN = "b3ba0a4d4fb69d39091c55f5f00d1f237082a4f1"
-# The host's one MiniTPU clone, the run directory on local scratch and the pinned Verilator
-# (dev/repo_layout.md, "Where files live"); each is overridable from the environment.
-CLONE = pathlib.Path(os.environ.get("MINITPU_HOME", "/scratch/sk3463/minitpu"))
-WORK = pathlib.Path(os.environ.get("MR0_WORK", "/scratch/sk3463/allo/mr0"))
-VERILATOR_BIN = (pathlib.Path(os.environ["VERILATOR"]).parent if os.environ.get("VERILATOR")
-                 else pathlib.Path(os.path.expanduser("~/tools/verilator/env/bin")))
-GCC_BIN = pathlib.Path("/opt/rh/gcc-toolset-13/root/usr/bin")
+# The host's one MiniTPU clone, the run directory on local scratch, the pinned Verilator and
+# gcc-toolset: host keys (allo/hostenv.py, ~/.config/allo/host.env; scripts/host-setup.sh writes
+# it), loaded by path because this script runs without Allo's bindings.
+_spec = importlib.util.spec_from_file_location("allo_hostenv", HERE.parents[2] / "allo" / "hostenv.py")
+hostenv = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(hostenv)
+CLONE = pathlib.Path(hostenv.get("MINITPU_HOME"))
+WORK = pathlib.Path(os.environ.get("MR0_WORK") or pathlib.Path(hostenv.get("ALLO_SCRATCH")) / "mr0")
+VERILATOR_BIN = pathlib.Path(hostenv.get("VERILATOR")).parent
+_TOOLSET = hostenv.get("GCC_TOOLSET")
+GCC_BIN = pathlib.Path(_TOOLSET) / "root" / "usr" / "bin" if _TOOLSET else pathlib.Path("/usr/bin")
 ROUND = re.compile(r"KERNEL_IMAGE_ROUND round=0 status=(\w+) cycles=(\d+) bundles=(\d+) "
                    r"launch_status=0x([0-9a-fA-F]+)")
 

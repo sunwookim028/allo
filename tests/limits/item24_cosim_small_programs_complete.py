@@ -37,6 +37,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__),
                                                 "..", "..")))
+from allo import hostenv  # noqa: E402
 from examples.tinytpu import cosim, isa_ref  # noqa: E402
 from examples.tinytpu.isa_dsl import (  # noqa: E402
     Program, Ref,
@@ -161,7 +162,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--bound", type=int, default=240,
                     help="seconds one cosim may take before it is killed")
-    ap.add_argument("--project", default="/tmp/item24.prj")
+    ap.add_argument("--project", default=os.path.join(hostenv.get("ALLO_SCRATCH"), "prj", "item24.prj"))
     args = ap.parse_args(argv)
 
     from allo.dataflow import customize

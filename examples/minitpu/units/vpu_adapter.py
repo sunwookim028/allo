@@ -22,6 +22,7 @@ import sys
 import numpy as np
 
 import allo.dataflow as df
+from allo import hostenv
 from allo.ir.types import UInt, uint1
 
 from examples.minitpu.harness import rtl
@@ -295,12 +296,15 @@ SAMPLED_UNDER = {
     "vmatpush_vs": ("vmatpush_valid",), "vmatpop_vd": ("vmatpop_valid",)}
 
 
-def gated_contract(backend="simulator", project="/tmp/u4_vpu_adapter_gated"):
+def gated_contract(backend="simulator", project=None):
     """``slots_gated`` held to the RTL on what the VPU samples: every valid
     bit on every row, and each payload field in the rows its op is valid.
     Prints one ``CONTRACT-`` line."""
     import allo.dataflow as df
     from examples.minitpu.harness.traces import concat
+
+    if project is None:
+        project = os.path.join(hostenv.get("ALLO_SCRATCH"), "prj", "u4_vpu_adapter_gated")
 
     parts = [c for _, c, _ in traces("base")] + [c for _, _, c, _, _ in seeds()]
     cmd = concat(*parts)

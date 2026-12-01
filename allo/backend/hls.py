@@ -11,6 +11,7 @@ import sys
 import subprocess
 import time
 import numpy as np
+from .. import hostenv
 from .._mlir.dialects import allo as allo_d
 from .._mlir.ir import (
     Context,
@@ -126,23 +127,13 @@ def _find_catapult_binary():
         if os.path.isfile(candidate):
             return candidate
 
-    # 2. Siemens standard install path: /opt/siemens/catapult/<version>/
-    siemens_root = "/opt/siemens/catapult"
-    if os.path.isdir(siemens_root):
-        # Pick the most recent version (sort descending)
-        versions = sorted(
-            (
-                d
-                for d in os.listdir(siemens_root)
-                if os.path.isdir(os.path.join(siemens_root, d))
-            ),
-            reverse=True,
-        )
-        for ver in versions:
-            candidate = os.path.join(siemens_root, ver, "bin", "catapult")
-            if os.path.isfile(candidate):
-                os.environ.setdefault("MGC_HOME", os.path.join(siemens_root, ver))
-                return candidate
+    # 2. The host key MGC_HOME (allo.hostenv): ~/.config/allo/host.env, else the
+    #    Siemens install location's pinned or newest <version>/Mgc_home.
+    mgc_home = hostenv.get("MGC_HOME", "")
+    candidate = os.path.join(mgc_home, "bin", "catapult")
+    if mgc_home and os.path.isfile(candidate):
+        os.environ.setdefault("MGC_HOME", mgc_home)
+        return candidate
 
     # 3. System PATH fallback
     found = shutil.which("catapult")
@@ -150,8 +141,8 @@ def _find_catapult_binary():
         return found
 
     raise RuntimeError(
-        "Catapult binary not found. Set MGC_HOME to the Catapult installation "
-        "directory (e.g. MGC_HOME=/opt/siemens/catapult/2024.2) or add it to PATH."
+        "Catapult binary not found. Set MGC_HOME to the Catapult root (the "
+        "directory holding bin/catapult; scripts/host-setup.sh) or add it to PATH."
     )
 
 
@@ -1377,7 +1368,7 @@ class HLSModule:
                 mgc_home = os.environ.get("MGC_HOME", "")
                 if not mgc_home:
                     raise RuntimeError(
-                        "Catapult not found. Set MGC_HOME or install to /opt/siemens/catapult/."
+                        "Catapult not found. Set MGC_HOME (scripts/host-setup.sh)."
                     )
 
                 ac_include = os.path.join(mgc_home, "shared/include")
@@ -1481,8 +1472,7 @@ class HLSModule:
                 mgc_home = os.environ.get("MGC_HOME", "")
                 if not mgc_home:
                     raise RuntimeError(
-                        "Catapult not found. Set MGC_HOME or install to "
-                        "/opt/siemens/catapult/."
+                        "Catapult not found. Set MGC_HOME (scripts/host-setup.sh)."
                     )
                 ac_include = os.path.join(mgc_home, "shared/include")
                 gcmd = systemc.compile_command(self.project, ac_include, "cosim")
@@ -1590,10 +1580,10 @@ class HLSModule:
                         f"{self.project}/synth.log)."
                     )
                 v1 = os.path.dirname(os.path.dirname(mk[0]))
-                nc_root = os.environ.get("NC_ROOT", "/opt/cadence/XCELIUM2403")
+                nc_root = os.environ.get("NC_ROOT") or hostenv.get("XCELIUM_ROOT", "")
                 if not os.path.isdir(nc_root):
                     raise RuntimeError(
-                        f"cosim: Xcelium not found at {nc_root}. Set NC_ROOT."
+                        f"cosim: Xcelium not found at {nc_root!r}. Set NC_ROOT or XCELIUM_ROOT."
                     )
                 env = dict(os.environ)
                 env["NC_ROOT"] = nc_root
