@@ -122,6 +122,43 @@ def _cxx():
     return gts if gts and os.path.exists(gts) else "g++"
 
 
+def harness_cache():
+    """Where the drivers are built: ``$MINITPU_HARNESS_CACHE``, else
+    ``$ALLO_SCRATCH/minitpu_harness_cache`` (host key; the clone stays read-only)."""
+    return os.environ.get("MINITPU_HARNESS_CACHE") or os.path.join(
+        hostenv.get("ALLO_SCRATCH"), "minitpu_harness_cache"
+    )
+
+
+_TOOLCHAIN = {}
+
+
+def toolchain_id():
+    """The build toolchain's identity, for cache keys: Verilator's resolved path
+    and ``--version``, and each C++ compiler a build can use with its resolved
+    path and ``--version`` -- ``CXX`` and, for a conda-forge Verilator whose
+    ``verilated.mk`` names its own, the prefix's ``x86_64-conda-linux-gnu-c++``.
+    A driver built against a removed or different toolchain is never reused
+    (sync 7: a stale driver failed with ``GLIBCXX_3.4.32 not found``)."""
+    verilator, cxx = _verilator(), _cxx()
+    if (verilator, cxx) not in _TOOLCHAIN:
+        parts = []
+        conda_cxx = os.path.join(
+            os.path.dirname(os.path.abspath(verilator)), "x86_64-conda-linux-gnu-c++"
+        )
+        for tool in [verilator, cxx] + ([conda_cxx] if os.path.exists(conda_cxx) else []):
+            path = shutil.which(tool) or tool
+            try:
+                ver = subprocess.run(
+                    [path, "--version"], capture_output=True, text=True, check=False
+                ).stdout.strip()
+            except OSError as e:
+                ver = f"unrunnable: {e}"
+            parts.append(f"{os.path.realpath(path)}\n{ver}")
+        _TOOLCHAIN[(verilator, cxx)] = "\n".join(parts)
+    return _TOOLCHAIN[(verilator, cxx)]
+
+
 @dataclass
 class RtlUnit:
     top: str
@@ -150,6 +187,7 @@ class RtlUnit:
             with open(os.path.join(home, s), "rb") as f:
                 h.update(f.read())
         h.update(WRAPPER_VERSION.encode())
+        h.update(toolchain_id().encode())
         return h.hexdigest()[:16]
 
 
@@ -508,10 +546,7 @@ last_asserts = []  # trace shape: [(cycle, message)] of the latest run_trace()
 def build(u, cache=None):
     """Build the unit's driver once; return the binary's path."""
     home = minitpu_home()
-    cache = cache or os.environ.get(
-        "MINITPU_HARNESS_CACHE",
-        os.path.join(home, ".build", "allo_harness"),
-    )
+    cache = cache or harness_cache()
     d = os.path.join(cache, f"{u.top}-{u.key(home)}")
     exe = os.path.join(d, f"V{u.top}")
     if os.path.exists(exe):
