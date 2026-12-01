@@ -510,6 +510,22 @@ not a requirement). Issue audit recorded
 ``main``, prune the 13 merged branches, add the README naming paragraph
 (after the cleanup lands).
 
+**Checkpoint 32 (2026-11-30, sync 7: u1-pilot ready for main).**
+``u1-pilot`` merged ``core-fixes-5`` (``9da4f62a``: D-6, a non-Wire-only
+kernel's Wire puts published once per iteration; E-F1, untyped literals
+typed by value and context) and ``origin/main`` ``edb73a78`` (``9c2c98e5``:
+PR #52's ASIC flow, ``envs/``, ``8863c01d``). Conflicts: ``dataflow.py``
+(D-25's ``check_flush_consumer`` and PR #52's ``_copy_dataflow_attributes``,
+both kept) and the three ``LLVM_BUILD_DIR`` docs (zhang-21 text kept, main's
+still-true facts folded in). Sync 7 (``u1_pilot_sync7_2026-11-30.rst``):
+**READY** -- emissions identical, every gate and ``check`` line equal to the
+baseline and to sync 6, M-R1 52/52, no pass -> fail, 56 new tests (the
+opt-in Catapult one passes on RTL). ``main`` can now move by
+``git merge --ff-only origin/u1-pilot``, on the owner's word only (standing
+order below). Found on the way: the MiniTPU clone's harness cache holds
+drivers linked against the deleted Verilator (its key omits the Verilator);
+follow-up in the record, s.6.
+
 **Checkpoint 31 (2026-10-08, U4 track D landed).** ``u4-catapult``
 (``79c350c5``): every landed cycle-locked U4 variant runs as Catapult RTL
 and matches the Phase 0 oracle cycle for cycle at 3.33 ns (most also at

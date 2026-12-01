@@ -1,0 +1,352 @@
+..  Copyright Allo authors. All Rights Reserved.
+    SPDX-License-Identifier: Apache-2.0
+
+##############################################################################
+u1-pilot sync 7: can ``main`` (edb73a78) move to ``u1-pilot`` (9c2c98e5)?
+##############################################################################
+
+.. note::
+
+   **Dated measurement record, 2026-11-30.** zhang-21, 64 cores, load 34-48
+   from other sessions, so wall times are upper bounds. Branch: ``u1-pilot``
+   at ``9c2c98e53fff56b9668be8ef0f6661203fd88b6f`` (the two merges below) in a
+   throwaway detached worktree (``scratch/wt-reg7-br``). Baseline:
+   ``origin/main`` at ``edb73a7801cbf4aae3bf24d14145dd4d48304272`` in a second
+   throwaway detached worktree (``scratch/wt-reg7-base``) -- **not** the main
+   checkout, which is frozen and was not touched. Each worktree has its own
+   ``mlir/build`` (Ninja, gcc-toolset-13, ``LLVM_DIR``/``MLIR_DIR`` under
+   ``/work/shared/common/llvm-project-main/build-rhel8``, ``nice ninja
+   -j16``, then ``ninja`` a second time as sync 6 s.5 asked; baseline 208 s,
+   branch 202 s, built concurrently). Verilator 5.052 (conda-forge, the
+   ``~/tools/verilator`` recipe); MiniTPU clone ``/scratch/sk3463/minitpu``
+   at ``b3ba0a4d``. Run directory (outputs, logs, JUnit XML, ``TMPDIR``):
+   ``/scratch/sk3463/allo/u1_pilot_sync7_2026-11-30/``. Scripts:
+   ``u1_pilot_sync7_2026-11-30/scripts/`` (sync 6's, with the changes in
+   s.6); raw summaries, verdict lines and the pytest diff:
+   ``u1_pilot_sync7_2026-11-30/results.txt``.
+
+REGRESS_RESULT: READY -- ``main`` may move to ``u1-pilot`` 9c2c98e5 (and to the record commit on top of it, which adds only ``dev/records/``). ``origin/main`` edb73a78 is now an ancestor of ``u1-pilot``, so the move is a fast-forward: ``git merge --ff-only origin/u1-pilot`` in the main checkout (s.5). Emissions byte-identical; every gate and every ``check`` verdict line equal to the baseline (47 lines each, and equal to sync 6's); the 30 branch-only verdicts equal to sync 6's line for line; M-R1 52/52 bits and cycles; ``ip_integration`` 63 passed 1 skipped on both sides; TinyTPU ``reproduce.sh --no-cosim`` REPRODUCED; mlp_small cosim 1636+1145=2781, 0 mismatches; ``mvoutrelu.patch`` applies and reverses byte for byte. pytest: no test goes pass -> fail; the same 67 failures on both sides; 56 new tests, 55 pass and 1 is the opt-in Catapult case, which passes when run (s.3); one parametrised case removed by design (D-14, as in sync 6).
+
+1. What was merged
+==================
+
+Two merge commits on ``u1-pilot`` over ``c6065606``:
+
+``9da4f62a`` -- ``core-fixes-5`` (``0cc91a9b``; record
+``dev/records/limitations/core_fixes_5_2026-10-08.rst``). The SystemC emitter
+publishes the Wire puts of a kernel that is not Wire-only once per iteration,
+after the last handshake (U4 D-6: the D-12 ``registers`` server was
+read-first; the stimulus kernel's interleaved puts made it look write-first
+on Catapult RTL), and the type inferer types untyped integer literals by value
+and context (U4 E-F1: wide literals were silently computed at 32 bits).
+New tests ``tests/dataflow/test_compose_registers_write_first.py`` and
+``tests/test_wide_literal.py``. **No conflicts** (``git merge-tree``
+predicted none; ``core-fixes-5`` forks from ``0e6f950a``, checkpoint 31).
+
+``9c2c98e5`` -- ``origin/main`` (``edb73a78``, 8 commits): the modular ASIC
+flow (PR #52, ``c1aab14a``/``5c9505cd``; besides ``allo/backend/asic/`` it
+touches ``allo/dataflow.py``, ``allo/ir/{builder,infer,visitor}.py``, the new
+``allo/ir/pid_generalization.py``, ``allo/customize.py``,
+``allo/backend/hls.py`` and ``mlir/lib/Translation/EmitSystemC.cpp``),
+``envs/`` per-server conda pins, the sv2v version record and the asicflow
+lockfile, and ``8863c01d`` (``LLVM_BUILD_DIR`` from the ``allo`` env, default
+``~/tools/llvm-allo/build``; chia-ortools retired). Four conflicts:
+
+.. list-table::
+   :header-rows: 1
+
+   * - File
+     - Both sides
+     - Resolution
+   * - ``allo/dataflow.py``
+     - ``u1-pilot`` added ``check_flush_consumer`` (D-25); ``main`` added
+       ``_copy_dataflow_attributes`` (PR #52) at the same place
+     - **Both kept**, one after the other; they are independent functions.
+       Every other hunk (PR #52's pid-generalised ``_build_top``, its use of
+       ``_copy_dataflow_attributes`` in both ``move_stream_to_interface``
+       paths) merged cleanly beside D-25's code; the tests decide (s.3).
+   * - ``CLAUDE.md``
+     - ``u1-pilot``: zhang-21 text (the shared build; ace-01 paths absent);
+       ``main``: ace-01 / ``~/tools/llvm-allo/build`` text
+     - ``u1-pilot``'s kept; folded in from ``main`` that ``conda run -n
+       allo`` also sets it (checked on zhang-21: it prints the shared build)
+   * - ``dev/toolchains.rst`` (4 hunks)
+     - same split
+     - ``u1-pilot``'s kept; folded in: ``conda run -n allo`` sets it too;
+       scripts outside the env honour an already-set ``LLVM_BUILD_DIR`` and
+       only then fall back to ``$HOME/tools/llvm-allo/build``, which does not
+       exist on zhang-21; the recipe's repository
+       (``sunwookim028/llvm-allo``: pin, ``fetch.sh``, ``build.sh``, no
+       source, about 7 minutes)
+   * - ``dev/fork_maintenance.rst``
+     - ``main`` rewrote the ace-01 "One checkout, ``~/allo``" paragraph;
+       ``u1-pilot`` had replaced it with the zhang-21 one
+     - ``u1-pilot``'s kept: it already names ``~/chia-ortools`` as retired
+       2026-10-31 and the ace-01 paths as history
+
+**8863c01d's default on zhang-21.** Every script it touched reads an
+already-set ``LLVM_BUILD_DIR`` first (``os.environ.get`` /
+``os.environ.setdefault`` in the CHIA and ``chia_abstraction`` harnesses,
+``${LLVM_BUILD_DIR:-...}`` in ``reproduce.sh``, ``e2e_gate.sh``,
+``impact/env.sh`` and ``chia.env.example``, ``?=`` in
+``examples/tinytpu/Makefile``), and ``conda activate allo`` / ``conda run -n
+allo`` set it to the shared build here, so no script needed a change; the
+fallback only matters outside the env. ``envs/zhang-21.yml`` (from ``main``)
+already names the shared build.
+
+Over ``main`` the merged branch carries 16 files under ``allo/`` and
+``mlir/`` (+871/-66: core fixes 4 and 5, ``RTLModule``'s PATH append for a
+conda-forge Verilator), 808 files in all (+33,128/-415; most of it
+``dev/records/``).
+
+2. Emission hashes and gates
+============================
+
+``customize(tinytpu_isa); schedule(s); str(s.build(target=T))``, sha256 of the
+text (``scripts/gates.sh``): **identical on both sides and identical to
+sync 6's** -- ``vhls`` ``6bc774bc9d97f0e7…`` (166,563 bytes), ``catapult``
+``ade1ab5dfd20d72a…`` (170,812), ``systemc`` ``06d365336c307ffc…``
+(267,151). Neither core-fixes-5 change reaches TinyTPU: its kernels are
+Wire-only or Stream-only, and its literals are 32-bit patterns.
+
+Both sides ran concurrently (19:09-19:34), branch-only runs after. Plain
+``allo`` env, the conda python by path, ``PYTHONPATH`` = the worktree;
+``systemc_csim``, eva and ``check`` under the worktree's own
+``env-zhang21.sh``. Wall times baseline / branch, in seconds.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Gate
+     - Baseline edb73a78
+     - Branch 9c2c98e5
+     - Wall (s)
+   * - ``reproduce.sh --no-cosim`` (branch, last)
+     - --
+     - ``REPRODUCED (functional only)``: ISA OK, UNITS OK, ALL EXACT,
+       STRESS OK 492/492, ACT GATE OK 12/12
+     - -- / 293
+   * - ``gen_isa.py --check``
+     - ISA OK (9 consumers)
+     - same
+     - 68 / 66
+   * - ``lift_units.py --check``
+     - UNITS OK
+     - same
+     - 10 / 11
+   * - ``bench_isa.py``
+     - ALL EXACT
+     - same
+     - 16 / 15
+   * - ``stress_isa.py``
+     - STRESS OK 640/640
+     - same
+     - 283 / 295
+   * - ``TPU_MAXDIM=16 stress_isa.py``
+     - STRESS OK 492/492
+     - same
+     - 46 / 50
+   * - ``act_compile.py --gate``
+     - ACT GATE OK 12/12
+     - same
+     - 8 / 6
+   * - ``mutate.py none``
+     - MUTATE OK (control passes)
+     - same
+     - 317 / 324
+   * - ``systemc_csim.py 3``
+     - SYSTEMC CSIM OK
+     - same
+     - 73 / 64
+   * - ``tests/dataflow/test_df_unit.py``
+     - Passed (3 lines)
+     - same
+     - 10 / 11
+   * - ``pytest tests/dataflow/test_region_stateful.py``
+     - 16 passed
+     - same
+     - 20 / 20
+   * - ``examples/eva/cosim_eva_systemc.py``
+     - PASS (bit-exact)
+     - same
+     - 26 / 25
+   * - ``examples/minitpu/run.py --quick``
+     - PASS (EXACT vs model)
+     - same
+     - 212 / 205
+   * - ``python -m examples.minitpu.template.run_u3e``
+     - U3E-GATE OK
+     - same; also by path (``wb_calendar.py``)
+     - 83 / 93 (path 80)
+   * - ``check bf16_add`` (systemc)
+     - native DIFF 249907/251936, bits MATCH
+     - same
+     - 30 / 32
+   * - ``check vpu_regfile`` (systemc)
+     - 7 MATCH, 6 DIFF, 2 FAIL (D-11 shared)
+     - same
+     - 502 / 515
+   * - ``check sfu``
+     - MATCH (bits, staged)
+     - same
+     - 39 / 52
+   * - ``check mxu_pe``
+     - MATCH (bits, unit)
+     - same
+     - 134 / 142
+   * - ``check dma --inst core/o1/o4/bw`` (simulator)
+     - 4 x 4 UNIT-MATCH
+     - same
+     - 82, 65, 53, 54 / 75, 64, 55, 52
+   * - ``check seq_issue`` (simulator)
+     - UNIT-MATCH 1042595/1042595
+     - same
+     - 50 / 44
+   * - ``pytest tests/ip_integration tests/utils/test_backend_utils.py -k "not csynth and not lib_gemm"``
+       (own invocation, plain env, gcc-toolset-13, ``~/tools/verilator/env.sh``)
+     - 63 passed, 1 skipped
+     - same; per-test outcomes identical
+     - 212 / 213
+   * - ``examples/minitpu/rtl/reproduce.sh --all``
+     - --
+     - 52/52 drains bit-identical, cycles equal to the TB on 52/52 (build 143 s)
+     - -- / 322
+   * - ``make mlp-cosim MODEL=mlp_small`` (Vitis cosim)
+     - --
+     - l0 1636 + l1 1145 = 2781 cycles, mismatches 0/4096 each (sync 6's numbers)
+     - -- / 483
+
+``check`` verdict lines (sorted, timings and build times stripped; 47 lines
+each side) are line-for-line equal between baseline and branch, **and equal
+to sync 6's 47** (``results.txt``). The ``check`` rows are the second pass:
+the first failed on both sides for an environment reason (s.6).
+
+**Branch-only checks** (``scripts/branch_checks.sh``; ``--backend simulator
+--backend systemc``; ``sequencer:loop``, ``seq_issue:shipped``,
+``fetch:iram`` ``f1``/``f1_d12``, ``dma`` ``bits``/``bits_reset`` on
+core/o1/o4/bw, ``dma_vmem`` ``d12_reset_r256`` on core/o1/o4): all 30
+verdict lines UNIT-MATCH and **equal to sync 6's 30 line for line**, so
+core-fixes-5's end-of-iteration Wire publication changes no csim verdict
+of these units (its effect is on Catapult RTL, below). Walls 64-138 s.
+
+3. pytest
+=========
+
+Sync 6's selection on both sides (``scripts/pytest.sh``: ``tests/dataflow
+--ignore=tests/dataflow/aie tests/act tests/test_*.py
+tests/utils/test_backend_utils.py tests/ip_integration`` minus the two
+Verilator files, which ran in s.2's own invocation), under the worktree's
+``env-zhang21.sh``, serial, both sides concurrently.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Side
+     - Passed
+     - Failed
+     - Skipped
+     - Wall
+   * - Baseline edb73a78
+     - 1081
+     - 67
+     - 12 + 1 xfail
+     - 3045 s
+   * - Branch 9c2c98e5
+     - 1135
+     - 67
+     - 13 + 1 xfail
+     - 3100 s
+
+Per-test diff (``scripts/jdiff.py``): **no test goes pass -> fail**, and the
+67 failures are the same set on both sides (sync 6's kinds: Vitis builds,
+``test_verify``, ``test_systolic_array``, ``ip_integration/test_external``'s
+pybind tests, ``test_lib_gemm`` among them). ``main``'s PR #52 tests
+(``test_asic_manifest``, ``test_instance_metadata``,
+``test_pid_generalization``) are on both sides and pass on both, so the
+D-25 / D-12 / D-14 code beside PR #52's in ``dataflow.py`` and
+``EmitSystemC.cpp`` breaks none of them. New on the branch, 56:
+``test_wide_literal`` 30, ``test_stream_flush`` 9,
+``test_compose_port_latency`` 8, ``test_compose_registers_write_first`` 4,
+``test_systemc_unreset`` 3, ``test_compose_server_port_order`` 2 -- 55 pass;
+``test_registers_read_first_catapult_rtl`` is opt-in
+(``ALLO_TEST_CATAPULT=1``) and skipped in this run. Run by itself on the
+branch with Catapult and Verilator (``scripts/catapult_opt_in.sh``), the
+whole file is **4 passed** (123 s): the D-6 fix holds on Catapult RTL after
+the merge with PR #52's ``EmitSystemC.cpp`` change. One case is gone, as in
+sync 6: ``test_systemc_unreset::test_unreset_refusals[_regfile_stream-only
+when every port is a Wire]``, removed on purpose by D-14's extended lowering
+(core_fixes_4 s.1).
+
+4. ``mvoutrelu.patch``
+======================
+
+In the branch worktree, after every other run there, from the repository
+root (``scripts/patch_check.sh``): ``git apply --check`` OK; ``git apply``
+touches 14 files (+230/-21); with the patch applied ``gen_isa.py --check``
+gives **ISA OK** (9 consumers, 112 s); ``git apply -R`` restores all 14 byte
+for byte (sha256 before and after). Patch sha256 ``a313ddfd5d46750e…``
+(unchanged since sync 4). ``git status`` afterwards shows only the pytest
+run's three output directories.
+
+5. Verdict and the owner's command
+==================================
+
+**READY.** ``origin/main`` (``edb73a78``) is an ancestor of ``u1-pilot``
+(``9c2c98e5`` merged it), so ``main`` moves by **fast-forward**, though the
+history it takes on contains the two merge commits above. In the main
+checkout, on the owner's word (its local ``main`` is at ``870265c2``, also an
+ancestor):
+
+.. code-block:: bash
+
+   git fetch origin
+   git merge --ff-only origin/u1-pilot     # after u1-pilot (with this record) is pushed
+   git push origin main
+   ninja -C mlir/build                      # the batch touches mlir/
+
+If ``main`` moves before that, ``--ff-only`` refuses; then ``git merge
+--no-ff origin/u1-pilot`` and a fresh regression of the merge result, since
+this one covers ``edb73a78`` only.
+
+6. Notes
+========
+
+* **Stale MiniTPU harness cache (both sides, environment).** The first
+  ``check`` pass failed on both sides for every unit whose RTL driver was
+  cached: ``GLIBCXX_3.4.32 not found``. The drivers in the clone's
+  ``$MINITPU_HOME/.build/allo_harness`` were built on 2026-10-02 with the
+  deleted ``/work/shared/users/phd/sk3463/tools/verilator``, and their RPATH
+  names that build's ``lib/``; the cache key (sources and port spec) does not
+  include the Verilator, so neither side rebuilt them. ``scripts/common.sh``
+  now sets ``MINITPU_HARNESS_CACHE`` to a fresh directory per side in the run
+  directory (``rerun_checks.sh`` re-ran the block; the failed logs are kept
+  as ``m_check_*.stale.log``), and every verdict then matched. Not a
+  regression and not fixed here; anyone running ``check`` with the default
+  cache on zhang-21 hits it. Follow-up: put the Verilator binary (or its
+  version) into the cache key in ``harness/rtl.py``, or clear the clone's
+  cache once.
+* **Environment set alike for both sides.** ``main``'s
+  ``env-zhang21.sh`` still puts the deleted ``/work/.../tools/verilator/bin``
+  on PATH and its harness finds the clone only through ``$MINITPU_HOME``
+  (``be190e02`` fixed both on the branch), so ``common.sh`` exports
+  ``MINITPU_HOME=/scratch/sk3463/minitpu`` and
+  ``VERILATOR=~/tools/verilator/env/bin/verilator`` and appends that
+  ``bin/`` to PATH for every run on both sides. ``ip_integration`` sources
+  ``~/tools/verilator/env.sh`` (``main``'s ``RTLModule`` lacks the
+  branch's PATH append, which the appended ``bin/`` stands in for).
+* **ninja does not converge.** A second ``ninja`` relinks 77 steps on a fresh
+  tree and every later one relinks about 21 (``ninja -d explain``:
+  ``libAlloMLIRAggregateCAPI.so.22.0git`` is rewritten each pass, newer than
+  the recorded outputs). Same sources and flags, so harmless; the
+  ``reproduce.sh`` run (which calls ``ninja``) went last, after every other
+  run in the branch worktree, so no module was relinked under a running
+  test.
+* Changes to sync 6's scripts: one run directory on local disk (no
+  ``/tmp``); ``common.sh`` (paths, ``run()``, the harness cache);
+  ``build.sh`` runs ``ninja`` twice; ``ipint.sh`` sources
+  ``~/tools/verilator/env.sh``; ``branch_extra.sh`` names the M-R0/M-R1
+  work directories; new ``rerun_checks.sh``, ``catapult_opt_in.sh``,
+  ``patch_check.sh``, ``run_all.sh`` (the order things ran in) and
+  ``collect.sh`` (builds ``results.txt``).
+* Load: two ``ninja -j16`` builds concurrently, then both sides' gates and
+  pytest concurrently; Verilator builds one at a time; Catapult alone.

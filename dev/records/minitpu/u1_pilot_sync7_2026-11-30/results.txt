@@ -1,0 +1,354 @@
+# u1-pilot sync 7 raw results (2026-11-30, zhang-21). Branch 9c2c98e5, baseline edb73a78.
+
+## builds
+BUILD base EXIT 0 208s; second pass: [77/77] Linking CXX shared module tools/allo/_mlir/_mlir_libs/_mlir.cpython-312-x86_64-linux-gnu.so
+BUILD branch EXIT 0 202s; second pass: [77/77] Linking CXX shared module tools/allo/_mlir/_mlir_libs/_mlir.cpython-312-x86_64-linux-gnu.so
+
+## emission hashes
+base HASH vhls 6bc774bc9d97f0e7b9d97a25941296e463c73aa733c082f37eec1ff894b2ef95 166563
+base HASH catapult ade1ab5dfd20d72af7d879f17819b6de513733cbfcdb885ca90a5fe8df88e038 170812
+base HASH systemc 06d365336c307ffc16df3946dd52bcfc0e9fa8b604518cf0f7b6bb8ed78646b7 267151
+branch HASH vhls 6bc774bc9d97f0e7b9d97a25941296e463c73aa733c082f37eec1ff894b2ef95 166563
+branch HASH catapult ade1ab5dfd20d72af7d879f17819b6de513733cbfcdb885ca90a5fe8df88e038 170812
+branch HASH systemc 06d365336c307ffc16df3946dd52bcfc0e9fa8b604518cf0f7b6bb8ed78646b7 267151
+
+## gate summaries
+### base
+HEAD edb73a7801cbf4aae3bf24d14145dd4d48304272 start 2026-11-30T19:09:20-05:00
+allo_where EXIT 0 11s
+hashes EXIT 0 79s
+gen_isa EXIT 0 68s
+lift_units EXIT 0 10s
+bench_isa EXIT 0 16s
+stress_isa EXIT 0 283s
+stress_isa_md16 EXIT 0 46s
+act_gate EXIT 0 8s
+mutate_none EXIT 0 317s
+systemc_csim EXIT 0 73s
+df_unit EXIT 0 10s
+region_stateful EXIT 0 20s
+eva EXIT 0 26s
+minitpu_quick EXIT 0 212s
+u3e EXIT 0 83s
+m_check_bf16_add EXIT 1 7s
+m_check_vpu_regfile EXIT 1 8s
+m_check_sfu EXIT 0 41s
+m_check_mxu_pe EXIT 1 26s
+m_check_dma_core EXIT 1 8s
+m_check_dma_o1 EXIT 1 9s
+m_check_dma_o4 EXIT 1 9s
+m_check_dma_bw EXIT 1 8s
+m_check_seq_issue EXIT 0 26s
+DONE 2026-11-30T19:33:23-05:00
+rerun_checks start 2026-11-30T19:33:43-05:00 cache /scratch/sk3463/allo/u1_pilot_sync7_2026-11-30/harness_cache_base
+m_check_bf16_add EXIT 1 30s
+ip_integration EXIT 0 212s
+m_check_vpu_regfile EXIT 1 502s
+m_check_sfu EXIT 0 39s
+m_check_mxu_pe EXIT 0 134s
+m_check_dma_core EXIT 0 82s
+m_check_dma_o1 EXIT 0 65s
+m_check_dma_o4 EXIT 0 53s
+m_check_dma_bw EXIT 0 54s
+m_check_seq_issue EXIT 0 50s
+rerun_checks DONE 2026-11-30T19:50:35-05:00
+### branch
+HEAD 9c2c98e53fff56b9668be8ef0f6661203fd88b6f start 2026-11-30T19:09:20-05:00
+allo_where EXIT 0 11s
+hashes EXIT 0 82s
+gen_isa EXIT 0 66s
+lift_units EXIT 0 11s
+bench_isa EXIT 0 15s
+stress_isa EXIT 0 295s
+stress_isa_md16 EXIT 0 50s
+act_gate EXIT 0 6s
+mutate_none EXIT 0 324s
+systemc_csim EXIT 0 64s
+df_unit EXIT 0 11s
+region_stateful EXIT 0 20s
+eva EXIT 0 25s
+minitpu_quick EXIT 0 205s
+u3e EXIT 0 93s
+u3e_path EXIT 0 80s
+m_check_bf16_add EXIT 1 10s
+m_check_vpu_regfile EXIT 1 7s
+m_check_sfu EXIT 0 27s
+m_check_mxu_pe EXIT 1 8s
+m_check_dma_core EXIT 1 8s
+m_check_dma_o1 EXIT 1 7s
+m_check_dma_o4 EXIT 1 7s
+m_check_dma_bw EXIT 1 6s
+m_check_seq_issue EXIT 0 28s
+DONE 2026-11-30T19:34:16-05:00
+rerun_checks start 2026-11-30T19:34:29-05:00 cache /scratch/sk3463/allo/u1_pilot_sync7_2026-11-30/harness_cache_branch
+m_check_bf16_add EXIT 1 32s
+ip_integration EXIT 0 213s
+m_check_vpu_regfile EXIT 1 515s
+c_sequencer EXIT 0 138s
+m_check_sfu EXIT 0 52s
+c_seq_issue EXIT 0 67s
+c_fetch_iram EXIT 0 74s
+m_check_mxu_pe EXIT 0 142s
+c_dma_core EXIT 0 102s
+m_check_dma_core EXIT 0 75s
+m_check_dma_o1 EXIT 0 64s
+c_dma_o1 EXIT 0 84s
+m_check_dma_o4 EXIT 0 55s
+c_dma_o4 EXIT 0 68s
+m_check_dma_bw EXIT 0 52s
+c_dma_bw EXIT 0 71s
+m_check_seq_issue EXIT 0 44s
+rerun_checks DONE 2026-11-30T19:51:44-05:00
+c_dmavmem_core EXIT 0 73s
+c_dmavmem_o1 EXIT 0 78s
+c_dmavmem_o4 EXIT 0 64s
+CHECKS DONE 2026-11-30T19:55:12-05:00
+rtl_reproduce_all EXIT 0 322s
+tinytpu_reproduce_nocosim EXIT 0 293s
+mlp_cosim EXIT 0 483s
+catapult_write_first EXIT 0 126s
+
+## gate result lines
+base allo_where: /work/shared/users/phd/sk3463/scratch/wt-reg7-base/allo/__init__.py|
+branch allo_where: /work/shared/users/phd/sk3463/scratch/wt-reg7-br/allo/__init__.py|
+base gen_isa:   ISA OK: the spec, its 2 generated artefacts and all 9 consumers agree|
+branch gen_isa:   ISA OK: the spec, its 2 generated artefacts and all 9 consumers agree|
+base lift_units: /work/shared/users/phd/sk3463/scratch/wt-reg7-base/examples/tinytpu/units_isa.py: 8 units, 16 channels|  UNITS OK: units_isa.py is byte-identical to what ip/ composes to|
+branch lift_units: /work/shared/users/phd/sk3463/scratch/wt-reg7-br/examples/tinytpu/units_isa.py: 8 units, 16 channels|  UNITS OK: units_isa.py is byte-identical to what ip/ composes to|
+base bench_isa:   ALL EXACT|
+branch bench_isa:   ALL EXACT|
+base stress_isa:   STRESS OK: 640/640 runs exact (full: full-range/corner/boundary operands, prefilled C compared in full, GEMM at 96 shapes, vector and random programs)|
+branch stress_isa:   STRESS OK: 640/640 runs exact (full: full-range/corner/boundary operands, prefilled C compared in full, GEMM at 96 shapes, vector and random programs)|
+base stress_isa_md16:   STRESS OK: 492/492 runs exact (full: full-range/corner/boundary operands, prefilled C compared in full, GEMM at 64 shapes, vector and random programs)|
+branch stress_isa_md16:   STRESS OK: 492/492 runs exact (full: full-range/corner/boundary operands, prefilled C compared in full, GEMM at 64 shapes, vector and random programs)|
+base act_gate: ACT GATE OK: 12/12 problems, every encodable mapping verified|
+branch act_gate: ACT GATE OK: 12/12 problems, every encodable mapping verified|
+base mutate_none:   logs: /work/shared/users/phd/sk3463/scratch/wt-reg7-base/examples/tinytpu/.mutants/<mutant>/<level>.log|  MUTATE OK: all 0 mutants run were caught|
+branch mutate_none:   logs: /work/shared/users/phd/sk3463/scratch/wt-reg7-br/examples/tinytpu/.mutants/<mutant>/<level>.log|  MUTATE OK: all 0 mutants run were caught|
+base systemc_csim: SYSTEMC CSIM OK|
+branch systemc_csim: SYSTEMC CSIM OK|
+base df_unit: Dataflow Simulator Passed!|Dataflow Simulator Passed!|Dataflow Simulator (Arithmetic) Passed!|
+branch df_unit: Dataflow Simulator Passed!|Dataflow Simulator Passed!|Dataflow Simulator (Arithmetic) Passed!|
+base region_stateful: 16 passed in 16.90s|
+branch region_stateful: 16 passed in 16.50s|
+base eva: config: M=N=1  K=6  pc=15  NSTEP=215  PRIME_TOKENS=6|COSIM RESULT   : PASS (bit-exact)|
+branch eva: config: M=N=1  K=6  pc=15  NSTEP=215  PRIME_TOKENS=6|COSIM RESULT   : PASS (bit-exact)|
+base minitpu_quick:     16x16x16    28 cmds  build 179.2s  run  24.6s     EXACT vs model  rel err  0.162%  (bf16 tile bound 0.391%)|PASS|
+branch minitpu_quick:     16x16x16    28 cmds  build 178.5s  run  19.5s     EXACT vs model  rel err  0.162%  (bf16 tile bound 0.391%)|PASS|
+base u3e: U3E-OK       mac_pe at bf16_acc24, own region  -- 4096/4096 bit-exact vs U1 references|U3E-OK       mac_pe at int8_int32, own region  -- 1024/1024 bit-exact vs U1 references|U3E-OK       H10: one PE source, two engines, ONE region (compose.Instance)  -- 512/512 + 512/512|U3E-OK       C10: engine directive applied through the unit that binds it  -- s.unroll('leading_zeros19:offset') found its band|/work/shared/users/phd/sk3463/scratch/wt-reg7-base/allo/ir/infer.py:644: UserWarning: Cannot infer the bitwidth of the slice, use UInt(32) as default|U3E-OK       matrix engine systolic (sequential) a
+branch u3e: U3E-OK       mac_pe at bf16_acc24, own region  -- 4096/4096 bit-exact vs U1 references|U3E-OK       mac_pe at int8_int32, own region  -- 1024/1024 bit-exact vs U1 references|U3E-OK       H10: one PE source, two engines, ONE region (compose.Instance)  -- 512/512 + 512/512|U3E-OK       C10: engine directive applied through the unit that binds it  -- s.unroll('leading_zeros19:offset') found its band|/work/shared/users/phd/sk3463/scratch/wt-reg7-br/allo/ir/infer.py:825: UserWarning: Cannot infer the bitwidth of the slice, use UInt(32) as default|U3E-OK       matrix engine systolic (sequential) at 
+branch u3e_path: U3E-OK       mac_pe at bf16_acc24, own region  -- 4096/4096 bit-exact vs U1 references|U3E-OK       mac_pe at int8_int32, own region  -- 1024/1024 bit-exact vs U1 references|U3E-OK       H10: one PE source, two engines, ONE region (compose.Instance)  -- 512/512 + 512/512|U3E-OK       C10: engine directive applied through the unit that binds it  -- s.unroll('leading_zeros19:offset') found its band|/work/shared/users/phd/sk3463/scratch/wt-reg7-br/allo/ir/infer.py:825: UserWarning: Cannot infer the bitwidth of the slice, use UInt(32) as default|U3E-OK       matrix engine systolic (sequential) at 
+branch tinytpu_reproduce_nocosim:    allo -> /work/shared/users/phd/sk3463/scratch/wt-reg7-br/allo/__init__.py|  ISA OK: the spec, its 2 generated artefacts and all 9 consumers agree|  UNITS OK: units_isa.py is byte-identical to what ip/ composes to|  ALL EXACT|  STRESS OK: 492/492 runs exact (full: full-range/corner/boundary operands, prefilled C compared in full, GEMM at 64 shapes, vector and random programs)|ACT GATE OK: 12/12 problems, every encodable mapping verified|REPRODUCED (functional only)|
+branch mlp_cosim: synthesizing once into /work/shared/users/phd/sk3463/scratch/wt-reg7-br/examples/tinytpu/workloads/workload.prj at DMA_WORDS=1 ...|  mlp_small_l0          1186    1636   -27.5%   TB mlp_small_l0 mismatches = 0 / 4096|  mlp_small_l1           682    1145   -40.4%   TB mlp_small_l1 mismatches = 0 / 4096|  mlp_small on RTL: 2781 cycles over 2 layers, summed with no fusion and no residency|
+
+## check verdict lines (m_check_*), sorted, timings stripped
+base and branch: equal (47 lines each)
+RTL dma:bw: 19503 cycles in 11 traces, 394464 defined slots, RTL vs reference on defined: 394464/394464
+RTL dma:core: 39718 cycles in 15 traces, 805652 defined slots, RTL vs reference on defined: 805652/805652
+RTL dma:o1: 37906 cycles in 13 traces, 764284 defined slots, RTL vs reference on defined: 764284/764284
+RTL dma:o4: 15639 cycles in 13 traces, 317520 defined slots, RTL vs reference on defined: 317520/317520
+RTL mxu_pe:pe: 60090 cycles in 7 traces, 360202 defined slots, RTL vs reference on defined: 360202/360202
+RTL sfu: 462144 vectors, latency [5] (declared 5)
+RTL u4_seq_cmd:shipped: 52236 cycles in 15 traces, 1042595 defined slots, RTL vs reference on defined: 1042595/1042595
+RTL vpu_bf16_add: 251936 vectors, latency [0] (declared 0)
+RTL vpu_regfile:w16: 60261 cycles in 9 traces, 180780 defined slots, RTL vs reference on defined: 180780/180780
+UNIT-DIFF  bf16_add native systemc 249907/251936 latency=unchecked (rtl 0)
+UNIT-DIFF  vpu_regfile:w16 comb systemc 23010/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 comb_unreset systemc 23010/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 d12_replica_wire systemc 23010/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 d12_server_wire systemc 23010/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 wire systemc 21217/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-DIFF  vpu_regfile:w16 wire_stateful systemc 21217/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-FAIL  vpu_regfile shared systemc: RuntimeError: Stateful `mem` (`__stateful_top_mem_1`) is used by 4 kernels: port_a_0, port_b_0, port_c_0, port_w_0. One Stateful has one kernel (README D-11): the kernels of a region run concurrently and nothing orders their accesses, and no HLS backend can express the sharing. Give each kernel its own `@ Stateful`, or pass the state between them over a Stream. If streams already order every access, state that premise: `@df.region(shared_stateful={"mem": "<why>"})` -- the simulator then honours it; the HLS backends still refuse.
+UNIT-FAIL  vpu_regfile shared_sync systemc: RuntimeError: Stateful `mem` (`__stateful_top_mem_1`) is used by 4 kernels: port_a_0, port_b_0, port_c_0, port_w_0. One Stateful has one kernel (README D-11): the kernels of a region run concurrently and nothing orders their accesses, and no HLS backend can express the sharing. Give each kernel its own `@ Stateful`, or pass the state between them over a Stream. If streams already order every access, state that premise: `@df.region(shared_stateful={"mem": "<why>"})` -- the simulator then honours it; the HLS backends still refuse.
+UNIT-MATCH bf16_add bits systemc 251936/251936 latency=unchecked (rtl 0)
+UNIT-MATCH dma:bw bits simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw bits_reset simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw streams simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw streams_reset simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:core bits simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core bits_reset simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core streams simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core streams_reset simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:o1 bits simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 bits_reset simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 streams simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 streams_reset simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o4 bits simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 bits_reset simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 streams simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 streams_reset simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH mxu_pe:pe bits systemc 360202/360202 defined (338 masked: reset fill=338; allo==rtl on 337) cycle=per-iteration, time unchecked
+UNIT-MATCH mxu_pe:pe unit systemc 360196/360196 defined (338 masked: reset fill=338; allo==rtl on 337) cycle=per-iteration, time unchecked
+UNIT-MATCH seq_issue:shipped locked simulator 1042595/1042595 defined (2125 masked: reset=900, uninit IRAM=1225; allo==rtl on 1927) cycle=order-only
+UNIT-MATCH sfu bits systemc 462144/462144 latency=unchecked (rtl 5)
+UNIT-MATCH sfu staged systemc 462144/462144 latency=unchecked (rtl 5)
+UNIT-MATCH vpu_regfile:w16 annotated systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 d12_replica systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 d12_server systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 ported systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 stateful systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 trace systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+UNIT-MATCH vpu_regfile:w16 trace_raw systemc 180780/180780 defined (3 masked: uninit=3; allo==rtl on 0) cycle=per-iteration, time unchecked
+
+## branch-only check verdict lines vs sync 6's committed lines
+equal to sync 6 (30 lines)
+UNIT-MATCH dma:bw bits simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw bits systemc 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:bw bits_reset simulator 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=order-only
+UNIT-MATCH dma:bw bits_reset systemc 394464/394464 defined (34602 masked: landing empty=34580, power-up=22; allo==rtl on 34576) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:core bits simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core bits systemc 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:core bits_reset simulator 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=order-only
+UNIT-MATCH dma:core bits_reset systemc 805652/805652 defined (68144 masked: landing empty=68122, power-up=22; allo==rtl on 68118) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:o1 bits simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 bits systemc 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:o1 bits_reset simulator 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=order-only
+UNIT-MATCH dma:o1 bits_reset systemc 764284/764284 defined (69648 masked: landing empty=69626, power-up=22; allo==rtl on 69622) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:o4 bits simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 bits systemc 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=per-iteration, time unchecked
+UNIT-MATCH dma:o4 bits_reset simulator 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=order-only
+UNIT-MATCH dma:o4 bits_reset systemc 317520/317520 defined (26538 masked: landing empty=26516, power-up=22; allo==rtl on 26511) cycle=per-iteration, time unchecked
+UNIT-MATCH dma_vmem:core d12_reset_r256 simulator 138855/138855 defined (11559 masked: landing empty=11306, power-up=22, vmem uninit=231; allo==rtl on 11295) cycle=order-only
+UNIT-MATCH dma_vmem:core d12_reset_r256 systemc 138855/138855 defined (11559 masked: landing empty=11306, power-up=22, vmem uninit=231; allo==rtl on 11295) cycle=per-iteration, time unchecked
+UNIT-MATCH dma_vmem:o1 d12_reset_r256 simulator 128260/128260 defined (12650 masked: landing empty=11048, power-up=22, vmem uninit=1580; allo==rtl on 11033) cycle=order-only
+UNIT-MATCH dma_vmem:o1 d12_reset_r256 systemc 128260/128260 defined (12650 masked: landing empty=11048, power-up=22, vmem uninit=1580; allo==rtl on 11033) cycle=per-iteration, time unchecked
+UNIT-MATCH dma_vmem:o4 d12_reset_r256 simulator 88216/88216 defined (7330 masked: landing empty=6724, power-up=22, vmem uninit=584; allo==rtl on 6711) cycle=order-only
+UNIT-MATCH dma_vmem:o4 d12_reset_r256 systemc 88216/88216 defined (7330 masked: landing empty=6724, power-up=22, vmem uninit=584; allo==rtl on 6711) cycle=per-iteration, time unchecked
+UNIT-MATCH fetch:iram f1 simulator 25026/25026 defined (1602 masked: reset=56, uninit=1546; allo==rtl on 48) cycle=order-only
+UNIT-MATCH fetch:iram f1 systemc 25026/25026 defined (1602 masked: reset=56, uninit=1546; allo==rtl on 48) cycle=per-iteration, time unchecked
+UNIT-MATCH fetch:iram f1_d12 simulator 25026/25026 defined (1602 masked: reset=56, uninit=1546; allo==rtl on 48) cycle=order-only
+UNIT-MATCH fetch:iram f1_d12 systemc 25026/25026 defined (1602 masked: reset=56, uninit=1546; allo==rtl on 48) cycle=per-iteration, time unchecked
+UNIT-MATCH seq_issue:shipped locked simulator 1042595/1042595 defined (2125 masked: reset=900, uninit IRAM=1225; allo==rtl on 1927) cycle=order-only
+UNIT-MATCH seq_issue:shipped locked systemc 1042595/1042595 defined (2125 masked: reset=900, uninit IRAM=1225; allo==rtl on 1927) cycle=per-iteration, time unchecked
+UNIT-MATCH sequencer:loop loop simulator 940408/940408 defined (156548 masked: payload, slot not valid (D-23 gate)=154378, reset=945, uninit IRAM=1225; allo==rtl on 153487) cycle=order-only
+UNIT-MATCH sequencer:loop loop systemc 940408/940408 defined (156548 masked: payload, slot not valid (D-23 gate)=154378, reset=945, uninit IRAM=1225; allo==rtl on 153487) cycle=per-iteration, time unchecked
+
+## M-R1 rtl/reproduce.sh --all
+flash_attention.4          IDENTICAL drain 97ea2f6b tb 97ea2f6b  cycles   13949 tb   13949 (+0)  bundles 3205/3205  halted=1 dma_err=0x0 readmem_warnings=0 staged=ok  3.0s
+flash_attention.5          IDENTICAL drain 75c96a6c tb 75c96a6c  cycles    3941 tb    3941 (+0)  bundles 421/421  halted=1 dma_err=0x0 readmem_warnings=0 staged=ok  1.5s
+flash_attention.6          IDENTICAL drain 74cd6fcc tb 74cd6fcc  cycles   23441 tb   23441 (+0)  bundles 6297/6297  halted=1 dma_err=0x0 readmem_warnings=0 staged=ok  4.4s
+flash_attention.7          IDENTICAL drain 03e5e469 tb 03e5e469  cycles   29597 tb   29597 (+0)  bundles 8253/8253  halted=1 dma_err=0x0 readmem_warnings=0 staged=ok  5.2s
+52/52 drains bit-identical to tb_kernel_image; build 143 s; memory=bridge; cycles equal to the TB on 52/52; pins: MiniTPU b3ba0a4d, oracle round_trip_cycles=0
+
+## ip_integration (own invocation)
+base: 63 passed, 1 skipped, 2 deselected in 209.31s (0:03:29)
+branch: 63 passed, 1 skipped, 2 deselected in 210.83s (0:03:30)
+base Counter({'pass': 63, 'skip': 1}) branch Counter({'pass': 63, 'skip': 1})
+new-and-passing on branch: 0
+
+## full pytest
+base: 67 failed, 1081 passed, 12 skipped, 1 xfailed, 96 warnings in 3040.78s (0:50:40) PYTEST_EXIT 1 WALL 3045s
+branch: 67 failed, 1135 passed, 13 skipped, 1 xfailed, 101 warnings in 3095.37s (0:51:35) PYTEST_EXIT 1 WALL 3100s
+base Counter({'pass': 1081, 'fail': 67, 'skip': 13}) branch Counter({'pass': 1135, 'fail': 67, 'skip': 14})
+absent -> skip   tests.dataflow.test_compose_registers_write_first::test_registers_read_first_catapult_rtl
+  pass -> absent tests.dataflow.test_systemc_unreset::test_unreset_refusals[_regfile_stream-only when every port is a Wire]
+new-and-passing on branch: 55
+new on branch (every one; all pass except the opt-in Catapult case, skipped here, run in catapult_write_first below):
+   tests.dataflow.test_compose_port_latency::test_port_latency_csim_stream[1]
+   tests.dataflow.test_compose_port_latency::test_port_latency_csim_stream[2]
+   tests.dataflow.test_compose_port_latency::test_port_latency_csim_wire[1]
+   tests.dataflow.test_compose_port_latency::test_port_latency_csim_wire[2]
+   tests.dataflow.test_compose_port_latency::test_port_latency_manifest_wire[1]
+   tests.dataflow.test_compose_port_latency::test_port_latency_manifest_wire[2]
+   tests.dataflow.test_compose_port_latency::test_port_latency_simulator[1]
+   tests.dataflow.test_compose_port_latency::test_port_latency_simulator[2]
+   tests.dataflow.test_compose_registers_write_first::test_registers_read_first_catapult_rtl
+   tests.dataflow.test_compose_registers_write_first::test_registers_read_first_csim
+   tests.dataflow.test_compose_registers_write_first::test_registers_read_first_simulator
+   tests.dataflow.test_compose_registers_write_first::test_wire_puts_published_at_iteration_end
+   tests.dataflow.test_compose_server_port_order::test_server_port_order_simulator[r_first]
+   tests.dataflow.test_compose_server_port_order::test_server_port_order_simulator[w_first]
+   tests.dataflow.test_stream_flush::test_flush_consecutive_csim
+   tests.dataflow.test_stream_flush::test_flush_csim
+   tests.dataflow.test_stream_flush::test_flush_emit_systemc
+   tests.dataflow.test_stream_flush::test_flush_from_producer_refused
+   tests.dataflow.test_stream_flush::test_flush_marker_value
+   tests.dataflow.test_stream_flush::test_flush_other_backends_refused[catapult]
+   tests.dataflow.test_stream_flush::test_flush_other_backends_refused[vhls]
+   tests.dataflow.test_stream_flush::test_flush_simulator
+   tests.dataflow.test_stream_flush::test_flush_undeclared_refused
+   tests.dataflow.test_systemc_unreset::test_unreset_stream_kernel_comb_refused
+   tests.dataflow.test_systemc_unreset::test_unreset_stream_kernel_csim
+   tests.dataflow.test_systemc_unreset::test_unreset_stream_kernel_emit
+   tests.test_wide_literal::test_narrow_ir_unchanged
+   tests.test_wide_literal::test_narrow_unchanged[n_i32_mask]
+   tests.test_wide_literal::test_narrow_unchanged[n_i32_var_shift]
+   tests.test_wide_literal::test_narrow_unchanged[n_i8_neg]
+   tests.test_wide_literal::test_narrow_unchanged[n_u32_or31]
+   tests.test_wide_literal::test_narrow_unchanged[n_u8_or]
+   tests.test_wide_literal::test_narrow_unchanged[n_u8_wrap]
+   tests.test_wide_literal::test_pattern_literal_next_to_int33
+   tests.test_wide_literal::test_repro_llvm_and_simulator
+   tests.test_wide_literal::test_unfit_literal_refused[array_store]
+   tests.test_wide_literal::test_unfit_literal_refused[narrow_target]
+   tests.test_wide_literal::test_unfit_literal_refused[wide_target]
+   tests.test_wide_literal::test_wide_literal_llvm[add_lone]
+   tests.test_wide_literal::test_wide_literal_llvm[add_mask]
+   tests.test_wide_literal::test_wide_literal_llvm[add_shift]
+   tests.test_wide_literal::test_wide_literal_llvm[and_mask]
+   tests.test_wide_literal::test_wide_literal_llvm[and_shift]
+   tests.test_wide_literal::test_wide_literal_llvm[ann_target]
+   tests.test_wide_literal::test_wide_literal_llvm[aug_or]
+   tests.test_wide_literal::test_wide_literal_llvm[cmp_eq_var_shift]
+   tests.test_wide_literal::test_wide_literal_llvm[cmp_shift]
+   tests.test_wide_literal::test_wide_literal_llvm[global_big]
+   tests.test_wide_literal::test_wide_literal_llvm[i64_neg]
+   tests.test_wide_literal::test_wide_literal_llvm[i64_or]
+   tests.test_wide_literal::test_wide_literal_llvm[invert_mask]
+   tests.test_wide_literal::test_wide_literal_llvm[or_shift]
+   tests.test_wide_literal::test_wide_literal_llvm[store_literal]
+   tests.test_wide_literal::test_wide_literal_llvm[var_mask]
+   tests.test_wide_literal::test_wide_literal_llvm[var_shift]
+   tests.test_wide_literal::test_wide_literal_llvm[var_shift_target]
+
+## branch extras
+### catapult_write_first
+  /work/shared/users/phd/sk3463/scratch/wt-reg7-br/allo/_mlir/exceptions.py:76: RuntimeWarning: 
+  [Data Type] Input type mismatch: ui8 vs ui1
+    warnings.warn(self.message, category=self.category)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+4 passed, 1 warning in 123.04s (0:02:03)
+### mlp_cosim
+
+mlp_small  (DMA_WORDS=1)
+  layer             estimate   cosim    error   testbench
+  mlp_small_l0          1186    1636   -27.5%   TB mlp_small_l0 mismatches = 0 / 4096
+  mlp_small_l1           682    1145   -40.4%   TB mlp_small_l1 mismatches = 0 / 4096
+  mlp_small on RTL: 2781 cycles over 2 layers, summed with no fusion and no residency
+### mvoutrelu.patch
+patch sha256 a313ddfd5d46750ebe68eef0f4520fc1265430e326373a09ac6567dc9379b3c6
+14 files +230/-21
+apply --check OK
+apply OK
+14 tracked files modified after apply
+
+  ISA OK: the spec, its 2 generated artefacts and all 9 consumers agree
+gen_isa(patched) EXIT 0 112s
+apply -R OK
+all files byte-identical after -R
+git status after -R:
+?? test_stateful_array_systemc/
+?? test_stateful_scalar_systemc/
+?? test_stream_nb_scalar_2/
+
+## first m_check pass, against the clone's stale harness cache (kept as m_check_*.stale.log)
+base m_check_bf16_add.stale.log: GLIBCXX_3.4.32' not found
+base m_check_dma_bw.stale.log: GLIBCXX_3.4.32' not found
+base m_check_dma_core.stale.log: GLIBCXX_3.4.32' not found
+base m_check_dma_o1.stale.log: GLIBCXX_3.4.32' not found
+base m_check_dma_o4.stale.log: GLIBCXX_3.4.32' not found
+base m_check_mxu_pe.stale.log: GLIBCXX_3.4.32' not found
+base m_check_seq_issue.stale.log: UNIT-MATCH seq_issue:shipped locked simulator 1042595/1042595 defined (2125 masked: reset=900, uninit IRAM=1225; allo==rtl on 1927) cycle=order-only (build 1.2s, run 0.8s)
+base m_check_sfu.stale.log: UNIT-MATCH sfu bits systemc 462144/462144 latency=unchecked (rtl 5) (build 0.4s, run 8.7s)
+base m_check_vpu_regfile.stale.log: GLIBCXX_3.4.32' not found
+branch m_check_bf16_add.stale.log: GLIBCXX_3.4.32' not found
+branch m_check_dma_bw.stale.log: GLIBCXX_3.4.32' not found
+branch m_check_dma_core.stale.log: GLIBCXX_3.4.32' not found
+branch m_check_dma_o1.stale.log: GLIBCXX_3.4.32' not found
+branch m_check_dma_o4.stale.log: GLIBCXX_3.4.32' not found
+branch m_check_mxu_pe.stale.log: GLIBCXX_3.4.32' not found
+branch m_check_seq_issue.stale.log: UNIT-MATCH seq_issue:shipped locked simulator 1042595/1042595 defined (2125 masked: reset=900, uninit IRAM=1225; allo==rtl on 1927) cycle=order-only (build 1.6s, run 0.8s)
+branch m_check_sfu.stale.log: UNIT-MATCH sfu bits systemc 462144/462144 latency=unchecked (rtl 5) (build 0.4s, run 8.8s)
+branch m_check_vpu_regfile.stale.log: GLIBCXX_3.4.32' not found
