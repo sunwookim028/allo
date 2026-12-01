@@ -31,7 +31,7 @@ It has the same owner as this project, and is the design target (README).*
 Its source was read on ace-01 at ``~/core/minitpu`` (pinned for this project at
 ``b3ba0a4d``) and ``~/core/npu`` (read by an earlier pass, now empty); the
 ``~/core/...`` paths below are that history. Today the one clone, read-only at
-the same pin, is ``$MINITPU_HOME`` (default ``/scratch/sk3463/minitpu`` on
+the same pin, is ``$MINITPU_HOME`` (default ``/scratch/$USER/minitpu`` on
 zhang-21; ``dev/toolchains.rst``). This records what we
 *found* about a reference architecture we benchmarked against, because the
 findings outlive the tree. Everything was read-only. Distilled from two rescued

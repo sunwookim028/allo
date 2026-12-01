@@ -171,10 +171,10 @@ Failing in seconds rather than an hour in is the whole value.
 source /etc/profile.d/modules.sh
 module load synopsys-dc-W-2024.09 synopsys-2024 cadence-231
 source /opt/anaconda3/2024.06-1/etc/profile.d/conda.sh
-conda activate /scratch/users/sk3463/envs/asicflow
+conda activate /scratch/users/$USER/envs/asicflow
 export SNPSLMD_LICENSE_FILE=27020@en-license-05.coecis.cornell.edu
 
-mkdir -p /scratch/users/sk3463/build_tinytpu_t4 && cd $_
+mkdir -p /scratch/users/$USER/build_tinytpu_t4 && cd $_
 mflowgen run --design <repo>/examples/tinytpu/asic_synthesis/construct-commercial.py
 make 4          # synopsys-dc-synthesis
 ```

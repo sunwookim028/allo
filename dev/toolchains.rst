@@ -35,6 +35,15 @@ conda environment sets none of them.
 Environment
 -----------
 
+No server path is hard-coded in the fork: every tool, clone and output
+location is a host key (``allo/hostenv.py``), and ``scripts/host-setup.sh``,
+run once per host and user, writes them to ``~/.config/allo/host.env`` with
+defaults derived from ``$HOME``/``$USER`` and the usual ``/opt`` vendor
+locations (``--defaults`` takes them all, ``--show`` prints what resolves and
+from where). Python reads ``allo.hostenv.get(KEY)``; shell sources
+``scripts/host-env.sh``; a variable already in the environment wins. The paths
+named in this file are this host's inventory and history, not settings.
+
 On zhang-21, ``conda activate allo`` **does** set ``LLVM_BUILD_DIR``, to the
 shared build ``/work/shared/common/llvm-project-main/build-rhel8``
 (``activate.d/env_vars.sh``), which is also the build the bindings link
@@ -48,7 +57,9 @@ env sets nothing, the simulator asserts ``LLVM_BUILD_DIR is not set``
 
 .. code-block:: bash
 
+   scripts/host-setup.sh            # once per host and user: ~/.config/allo/host.env
    conda activate allo   # sets LLVM_BUILD_DIR; do not export it
+   source scripts/host-env.sh       # the host keys (the env's LLVM_BUILD_DIR wins)
 
    # OMP_NUM_THREADS no longer has to exceed the kernel-instance count: the
    # simulator now sets the OpenMP team size to the section count itself.
@@ -153,7 +164,7 @@ are in ``dev/records/catapult_handoff/zhang21_inventory_2026-10-01.md``.
   explicit merge. Work happens in worktrees under ``~/work/scratch/wt-<name>``,
   each with its own ``mlir/build``. Run scripts from the physical path
   (``cd -P``), not through the symlink.
-- **Disk:** run outputs go only to the local ``/scratch/sk3463/allo/<record-id>/``
+- **Disk:** run outputs go only to the local ``$ALLO_SCRATCH/<record-id>/`` (here ``/scratch/sk3463/allo``)
   (400 GB local disk), one directory per dated record, deleted once the record
   is on ``main``. ``/work/shared/users`` is NFS and holds checkouts, envs and
   tools. ``/home`` has a 20 GB quota and holds no project files; ``/tmp``
@@ -161,12 +172,13 @@ are in ``dev/records/catapult_handoff/zhang21_inventory_2026-10-01.md``.
 - **Tools:** kept as ``sunwookim028/tools`` prescribes, at ``~/tools/<tool>/``
   (recipe repo; its env/build in git-ignored paths inside it): ``verilator``,
   ``openram``, ``amc``, ``rtlgen``, ``llvm-allo``, ``gemmini``.
-- **Verilator:** 5.052 at ``~/tools/verilator/env/bin/verilator``;
+- **Verilator:** 5.052 at ``$VERILATOR`` (here ``~/tools/verilator/env/bin/verilator``);
   ``source ~/tools/verilator/env.sh`` puts it on ``PATH`` and sets
   ``$VERILATOR`` (below).
-- **MiniTPU:** one read-only clone at ``/scratch/sk3463/minitpu``, pinned at
-  ``b3ba0a4d`` (ISA ``v1``); ``$MINITPU_HOME`` overrides it. The harness's
-  Verilator builds go in its ignored ``.build/allo_harness/``.
+- **MiniTPU:** one read-only clone, ``$MINITPU_HOME`` (here ``/scratch/sk3463/minitpu``), pinned at
+  ``b3ba0a4d`` (ISA ``v1``). The harness's
+  Verilator builds go in ``$ALLO_SCRATCH/minitpu_harness_cache/``
+  (``$MINITPU_HARNESS_CACHE`` overrides), keyed by sources and toolchain.
 - **Vivado:** 2019.2, 2022.1, 2023.2 and 2024.2 under ``/opt/xilinx/Vivado``, and
   2026.1 under ``/opt/xilinx/2026.1``. All have the ``xczu7ev`` part. The 2026.1
   module sets ``XILINXD_LICENSE_FILE``; a licence checkout has not been tested.
@@ -217,12 +229,14 @@ clone's earlier location):
 Verilator **5.052** and needs it or a later 5.x: ``validate_rtl`` reads
 ``--json-only``, which replaced the ``--xml-only`` the PR was written against
 (gone in 5.052). The binary is ``RTLModule(verilator=...)``, else
-``$VERILATOR``, else ``verilator`` on ``PATH``; the prefix above is not on
-``PATH`` by default, so export
-``VERILATOR=~/tools/verilator/env/bin/verilator`` (or *append* its ``bin`` to
-``PATH``: prepending, as ``env.sh`` does, shadows the ``allo`` env's
-``python`` -- the conda prefix ships one), and put ``gcc-toolset-13`` first on ``PATH`` with ``CXX`` pointing at
-its ``g++`` (the generated model and the transactor are C++17).
+``$VERILATOR``, else the host key ``VERILATOR`` (default
+``$ALLO_TOOLS/verilator/env/bin/verilator``) if it exists, else ``verilator`` on
+``PATH``; the backend appends the binary's ``bin`` to ``PATH`` for
+``verilated.mk``'s compiler (*appending*, as the recipe's ``env.sh`` also
+does: prepending would shadow the ``allo`` env's ``python`` -- the conda prefix
+ships one). Put ``gcc-toolset-13`` (host key ``GCC_TOOLSET``) first on
+``PATH`` with ``CXX`` pointing at its ``g++`` (the generated model and the
+transactor are C++17).
 ``docs/source/backends/rtl_module.rst`` ("On this fork").
 
 **torch 2.14.0 CPU**, in a new env cloned from ``allo`` rather than in ``allo``
@@ -406,7 +420,7 @@ A row marked **unpinned** is an open defect.
        ``lc_shell`` W-2024.09-SP5-3 (``/opt/synopsys/lc/W-2024.09-SP5-3``; the
        W-2024.09 and V-2023.12 builds fail on this host's ``libkrb5``)
      - ``asic_memories_2026-10-04/scripts/memgen_spec.py``, ``dc/``
-   * - MiniTPU (one clone, ``$MINITPU_HOME``, default ``/scratch/sk3463/minitpu``)
+   * - MiniTPU (one clone, host key ``$MINITPU_HOME``, default ``/scratch/$USER/minitpu``)
      - ``b3ba0a4d4fb69d39091c55f5f00d1f237082a4f1`` (2026-09-30, ISA ``v1``)
      - README (design target)
    * - Python packages other than the above
@@ -458,11 +472,12 @@ written for the TinyTPU instance
       cannot open shared object file: No such file or directory
 
    You do not need to source it at all -- the scripts do it themselves (row
-   above; ``cosim.py`` hardcodes the path in its ``VITIS`` constant). Observed
+   above; ``cosim.py`` reads it from the host key ``XILINX_VITIS_HLS`` in its
+``VITIS`` constant). Observed
    2026-09-25 while verifying the published cycle counts with cosim in a fresh
    worktree: sourcing it broke the build, and running ``reproduce.sh`` with the
    Vitis environment untouched works. Putting only
-   ``/opt/xilinx/Vitis_HLS/2023.2/bin`` on ``PATH`` also works, but it is
+   ``$XILINX_VITIS_HLS/bin`` on ``PATH`` also works, but it is
    redundant rather than required.
 
    This is worth a warning because the obvious way to make ``vitis_hls``

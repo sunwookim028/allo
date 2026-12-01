@@ -50,8 +50,8 @@ The `allo` conda environment with this checkout's own MLIR bindings, `torch`
 
 ```bash
 source $(conda info --base)/etc/profile.d/conda.sh && conda activate allo
-export LLVM_BUILD_DIR=/home/sk3463/llvm-allo-6b09f739/build   # ace-01 only; on zhang-21 the env sets it: don't override it there
-export OMP_NUM_THREADS=8
+scripts/host-setup.sh                      # once per host and user: writes ~/.config/allo/host.env
+source scripts/host-env.sh                 # LLVM_BUILD_DIR (the env's value wins), OMP_NUM_THREADS, ...
 examples/tinytpu/reproduce.sh --no-cosim   # once per checkout: builds mlir/build, runs the gates (section 4)
 pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.0   # if the env has no torch
 cd examples/tinytpu

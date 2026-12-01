@@ -75,7 +75,7 @@ From a clean checkout, three commands:
 
 ```bash
 conda activate allo
-export LLVM_BUILD_DIR=/home/sk3463/llvm-allo-6b09f739/build
+source scripts/host-env.sh   # LLVM_BUILD_DIR etc.; scripts/host-setup.sh once per host
 examples/tinytpu/reproduce.sh --no-cosim      # builds THIS checkout's mlir/build
                                               # (~8 min cold) and runs the gates
 examples/tinytpu/chia_agent/checkout_setup.sh # the checkout side, $0, idempotent
@@ -527,7 +527,7 @@ inside the tree:
 
 ```bash
 conda activate allo
-export LLVM_BUILD_DIR=/home/sk3463/llvm-allo-6b09f739/build
+source scripts/host-env.sh   # LLVM_BUILD_DIR etc.; scripts/host-setup.sh once per host
 cmake -G Ninja -S mlir -B mlir/build -DMLIR_DIR=$LLVM_BUILD_DIR/lib/cmake/mlir \
   -DPython3_EXECUTABLE=$(which python) -DPython_EXECUTABLE=$(which python) \
   -DMLIR_BINDINGS_PYTHON_NB_DOMAIN=allo

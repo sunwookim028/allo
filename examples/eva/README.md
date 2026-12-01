@@ -52,8 +52,7 @@ It checks function only, not Catapult synthesis.
 With Catapult:
 
 ```bash
-# env (adjust MGC_HOME to your Catapult install)
-export MGC_HOME=/opt/siemens/catapult/2024.2/Mgc_home
+source scripts/host-env.sh   # MGC_HOME etc. (host keys; scripts/host-setup.sh once per host)
 SCH=<a dir with>: include -> $MGC_HOME/shared/include, lib -> $MGC_HOME/shared/lib/Linux/gcc-10.3.0-64
 export SYSTEMC_HOME=$SCH
 export ALLO_CXX_EXTRA="-DSC_INCLUDE_DYNAMIC_PROCESSES -Wl,-rpath,$MGC_HOME/lib"
