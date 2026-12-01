@@ -96,6 +96,7 @@ import argparse
 import hashlib
 import json
 import os
+import runpy
 import re
 import secrets
 import shutil
@@ -135,12 +136,13 @@ FROZEN_REF = os.environ.get("CHIA_FROZEN_REF", "HEAD")
 #: commit named here -- and which commit is recorded in every verdict.
 MAIN_BASE = os.environ.get("CHIA_MAIN_BASE", design_eval.MAIN_BASE)
 
-ALLO_PYTHON = os.environ.get(
-    "TINYTPU_ALLO_PYTHON", "/home/sk3463/miniconda3/envs/allo/bin/python")
-LLVM_BUILD_DIR = os.environ.get(
-    "LLVM_BUILD_DIR", "/home/sk3463/llvm-allo-6b09f739/build")
-VITIS_BIN = os.environ.get("CHIA_VITIS_BIN",
-                           "/opt/xilinx/Vitis_HLS/2023.2/bin")
+#: Host paths (allo/hostenv.py: the environment, ~/.config/allo/host.env, else
+#: $HOME/$USER-derived defaults), loaded by path: this runs without Allo's bindings.
+_host = runpy.run_path(str(REPO / "allo" / "hostenv.py"))["get"]
+ALLO_PYTHON = os.environ.get("TINYTPU_ALLO_PYTHON") or _host("ALLO_PYTHON")
+LLVM_BUILD_DIR = _host("LLVM_BUILD_DIR")
+VITIS_BIN = (os.environ.get("CHIA_VITIS_BIN")
+             or os.path.join(_host("XILINX_VITIS_HLS", ""), "bin"))
 BWRAP = shutil.which("bwrap")
 
 #: Paths compared byte for byte with git after the patch is applied. Every

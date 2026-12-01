@@ -5,10 +5,12 @@
 # Compare with print_mlir.py, which runs the full df.customize (Stop 3 + Stop 4).
 #
 # Usage:  python print_stop3_output.py
+import os
 import sys
 
-sys.path.insert(0, "/home/zsm9/allo_sup")
-sys.path.insert(0, "/home/zsm9/allo_sup/examples")
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))  # this checkout
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "examples"))
 
 from allo.dataflow import _customize          # the generic customize (Stop 3 only)
 from stream_producer_consumer import top

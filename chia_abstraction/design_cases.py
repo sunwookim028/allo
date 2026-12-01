@@ -72,6 +72,7 @@ import numpy as np
 
 import allo
 import allo.dataflow as df
+from allo import hostenv
 from allo.customize import MockBuffer
 from allo.ir.types import float32, int32, Stream
 
@@ -82,7 +83,8 @@ REPO = HERE.parent
 TARGET_NS = 3.33
 #: Vitis HLS 2023.2. `hls.is_available("vitis_hls")` shells out to `which`, and
 #: this host does not put Vitis on the login PATH (see CLAUDE.md).
-VITIS_BIN = os.environ.get("CHIA_VITIS_BIN", "/opt/xilinx/Vitis_HLS/2023.2/bin")
+VITIS_BIN = (os.environ.get("CHIA_VITIS_BIN")  # host key XILINX_VITIS_HLS (allo.hostenv)
+             or os.path.join(hostenv.get("XILINX_VITIS_HLS", ""), "bin"))
 
 #: Deterministic: every case's operands and weights come from this seed, so a
 #: cycle or area delta between two candidates is a property of the compiler.

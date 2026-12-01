@@ -6,8 +6,10 @@
 #   ./run_allo.sh python tests/dataflow/catapult_synth_decoupled_2x1.py
 #   ./run_allo.sh python -m pytest tests/dataflow/test_decoupled_mesh.py -v
 
-CONDA_ENV_LIB="/work/shared/users/phd/sk3463/envs/miniconda3/envs/allo/lib"
-MLIR_BUILD_LIB="/work/shared/users/phd/sk3463/projects/allo/mlir/build/tools/allo/_mlir"
+# Both derived, no server path: the allo env's lib (via `conda info --base`) and this
+# checkout's own bindings.
+CONDA_ENV_LIB="$(conda info --base)/envs/allo/lib"
+MLIR_BUILD_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/mlir/build/tools/allo/_mlir"
 export LD_LIBRARY_PATH="${MLIR_BUILD_LIB}:${CONDA_ENV_LIB}:${LD_LIBRARY_PATH}"
 
 exec conda run -n allo "$@"

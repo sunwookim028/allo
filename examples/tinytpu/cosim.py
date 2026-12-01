@@ -63,13 +63,16 @@ import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__),
                                                 "..", "..")))
+from allo import hostenv  # noqa: E402
 from allo.dataflow import customize  # noqa: E402
 from examples.tinytpu.microarch_isa import (  # noqa: E402
     tinytpu_isa, assemble, schedule, MAXDIM, T, IMEM_SIZE,
 )
 from examples.tinytpu.isa_dsl import gemm_program  # noqa: E402
 
-VITIS = "/opt/xilinx/Vitis_HLS/2023.2/settings64.sh"
+# Vitis HLS's settings script: host key XILINX_VITIS_HLS (allo/hostenv.py;
+# ~/.config/allo/host.env, else $XILINX_HLS, else /opt/xilinx/Vitis_HLS/<2023.2>).
+VITIS = os.path.join(hostenv.get("XILINX_VITIS_HLS", ""), "settings64.sh")
 
 
 def _ld_version(ld):

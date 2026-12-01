@@ -51,7 +51,10 @@ from examples.tinytpu.export_rtl import compile_order
 
 ASIC = os.path.join(HERE, "asic_reduce")
 REMOTE = "zhang-21.ece.cornell.edu"
-REMOTE_RTL = "/scratch/users/sk3463/reduce_asic"
+# On the synthesis host, so not a local host key: $TPU_ASIC_REMOTE_RTL, else the
+# remote user's scratch (same user name as here unless set).
+REMOTE_RTL = (os.environ.get("TPU_ASIC_REMOTE_RTL")
+              or "/scratch/users/%s/reduce_asic" % os.environ.get("USER", ""))
 CLOCK_NS = 3.33
 
 #: The tree's own pipeline module is named for the SOURCE LINE of the work

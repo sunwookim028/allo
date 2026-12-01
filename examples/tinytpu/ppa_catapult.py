@@ -69,6 +69,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__),
                                                 "..", "..")))
 
 import allo.dataflow as df                                       # noqa: E402
+from allo import hostenv                                         # noqa: E402
 from allo.dataflow import customize                              # noqa: E402
 from examples.tinytpu import isa_ref                             # noqa: E402
 from examples.tinytpu.isa_dsl import (                           # noqa: E402
@@ -85,9 +86,9 @@ SHAPE = (16, 16, 16)
 # only in the design.
 CLOCK_PERIOD = 5.0
 LIBRARY = "nangate-45nm_beh"
-# zhang-21's Xcelium. Emitted into run.tcl from here, not compiled into the
-# backend; change it with --ncsim-root for another host.
-NCSIM_ROOT = "/opt/cadence/XCELIUM2403"
+# The host's Xcelium: host key XCELIUM_ROOT (allo/hostenv.py). Emitted into
+# run.tcl from here, not compiled into the backend; --ncsim-root overrides it.
+NCSIM_ROOT = hostenv.get("XCELIUM_ROOT", "")
 
 TOP = "tinytpu_isa"
 

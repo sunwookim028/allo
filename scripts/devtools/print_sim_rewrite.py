@@ -9,10 +9,12 @@
 #   the two kernels       ->  omp.parallel > omp.sections > omp.section  (concurrent threads)
 #
 # Usage:  OMP_NUM_THREADS=4 conda run -n allo python print_sim_rewrite.py
+import os
 import sys
 
-sys.path.insert(0, "/home/zsm9/allo_sup")
-sys.path.insert(0, "/home/zsm9/allo_sup/examples")
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))  # this checkout
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "examples"))
 
 from allo._mlir.ir import Context, Module
 from allo._mlir.dialects import allo as allo_d

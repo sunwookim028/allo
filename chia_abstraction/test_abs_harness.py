@@ -61,6 +61,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import runpy
 import subprocess
 import sys
 import time
@@ -75,12 +76,13 @@ sys.path.insert(0, str(HERE))
 import objective                                             # noqa: E402
 import patch_policy                                          # noqa: E402
 
-ALLO_PYTHON = os.environ.setdefault(
-    "TINYTPU_ALLO_PYTHON", "/home/sk3463/miniconda3/envs/allo/bin/python")
-os.environ.setdefault("LLVM_BUILD_DIR",
-                      "/home/sk3463/llvm-allo-6b09f739/build")
+#: Host paths (allo/hostenv.py: the environment, ~/.config/allo/host.env, else
+#: $HOME/$USER-derived defaults), loaded by path: this runs without Allo's bindings.
+_host = runpy.run_path(str(REPO / "allo" / "hostenv.py"))["get"]
+ALLO_PYTHON = os.environ.setdefault("TINYTPU_ALLO_PYTHON", _host("ALLO_PYTHON"))
+os.environ.setdefault("LLVM_BUILD_DIR", _host("LLVM_BUILD_DIR"))
 os.environ.setdefault("OMP_NUM_THREADS", "8")
-os.environ["PATH"] = ("/opt/xilinx/Vitis_HLS/2023.2/bin:"
+os.environ["PATH"] = (os.path.join(_host("XILINX_VITIS_HLS", ""), "bin") + ":"
                       + os.environ.get("PATH", ""))
 # No path in this test may reach a paid model.
 for _k in list(os.environ):
@@ -722,8 +724,8 @@ def phase_probe_controls(R, work):
 #: The lesson is the harness's own no-caller lesson: a capability proved from
 #: the experimenter's environment is not proved until it is exercised through
 #: the path the agent uses. So this phase runs in the CHIA environment.
-CHIA_PY = os.environ.get(
-    "CHIA_ENV_PYTHON", "/home/sk3463/miniconda3/envs/chia_env/bin/python")
+CHIA_PY = os.environ.get("CHIA_ENV_PYTHON") or str(  # the conda env beside allo's
+    Path(_host("ALLO_PYTHON", "")).parents[2] / "chia_env" / "bin" / "python")
 
 
 def _in_chia(code: str):

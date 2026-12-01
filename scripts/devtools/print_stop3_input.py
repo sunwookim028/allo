@@ -5,10 +5,12 @@
 #
 # Usage:  python print_stop3_input.py
 import ast
+import os
 import sys
 
-sys.path.insert(0, "/home/zsm9/allo_sup")
-sys.path.insert(0, "/home/zsm9/allo_sup/examples")
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))  # this checkout
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "examples"))
 
 from allo.ir.utils import parse_ast, get_global_vars      # the very calls customize() makes
 from stream_producer_consumer import top

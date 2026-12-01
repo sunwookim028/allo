@@ -4,10 +4,12 @@
 #
 # Usage:  conda run -n allo python print_typed_ast.py
 import ast
+import os
 import sys
 
-sys.path.insert(0, "/home/zsm9/allo_sup")
-sys.path.insert(0, "/home/zsm9/allo_sup/examples")
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))  # this checkout
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "examples"))
 
 from allo._mlir.ir import Context
 from allo.ir.utils import parse_ast, get_global_vars

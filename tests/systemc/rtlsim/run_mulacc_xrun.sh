@@ -19,9 +19,10 @@ W="${XRUN_WORK:-$S}/xr_${V}${TAGEXTRA}"
 rm -rf "$W"; mkdir -p "$W"; cd "$W"
 unset LD_PRELOAD
 export CDS_LIC_FILE="${CDS_LIC_FILE:-5280@en-license-05.coecis.cornell.edu}"
-XRUN="${XRUN:-/opt/cadence/XCELIUM2403/tools.lnx86/bin/xrun}"
+source "$(cd "$(dirname "$0")/../../.." && pwd)/scripts/host-env.sh"   # host keys (XCELIUM_ROOT, MGC_HOME, ...)
+XRUN="${XRUN:-$XCELIUM_ROOT/tools.lnx86/bin/xrun}"
 # Catapult library cells (ccs_in_wait_v1, ...) that newer netlists instantiate.
-SIFLIBS="${MGC_HOME:-/opt/siemens/catapult/2024.2/Mgc_home}/pkgs/siflibs"
+SIFLIBS="$MGC_HOME/pkgs/siflibs"
 "$XRUN" -q -timescale 1ns/1ps -top tb -y "$SIFLIBS" +libext+.v \
       +define+$B "+define+TAG=\"$V$TAGEXTRA\"" "${DEFS[@]}" \
       "$RTLDIR/$V/rtl.v" "$S/mgc_shim.v" "$S/tb_mulacc.v" > xrun.log 2>&1 \

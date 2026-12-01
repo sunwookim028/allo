@@ -9,10 +9,12 @@
 #   print_mlir.py          -> AFTER 4b       (final: top wired)
 #
 # Usage:  conda run -n allo python print_stop4a.py
+import os
 import sys
 
-sys.path.insert(0, "/home/zsm9/allo_sup")
-sys.path.insert(0, "/home/zsm9/allo_sup/examples")
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))  # this checkout
+sys.path.insert(0, _ROOT)
+sys.path.insert(0, os.path.join(_ROOT, "examples"))
 
 from allo.dataflow import _customize, move_stream_to_interface
 from stream_producer_consumer import top

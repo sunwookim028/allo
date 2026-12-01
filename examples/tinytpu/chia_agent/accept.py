@@ -66,6 +66,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import runpy
 import re
 import shutil
 import signal
@@ -88,10 +89,11 @@ from design import EDITABLE  # noqa: E402
 from evaluate import (  # noqa: E402
     ALL_SHAPES, DEFAULT_CONFIG, config_refusals, param_configs, resolve_config,
     usable_shapes, vouch)
-ALLO_PYTHON = os.environ.get(
-    "TINYTPU_ALLO_PYTHON", "/home/sk3463/miniconda3/envs/allo/bin/python")
-LLVM_BUILD_DIR = os.environ.get(
-    "LLVM_BUILD_DIR", "/home/sk3463/llvm-allo-6b09f739/build")
+#: Host paths (allo/hostenv.py: the environment, ~/.config/allo/host.env, else
+#: $HOME/$USER-derived defaults), loaded by path: this runs without Allo's bindings.
+_host = runpy.run_path(str(REPO / "allo" / "hostenv.py"))["get"]
+ALLO_PYTHON = os.environ.get("TINYTPU_ALLO_PYTHON") or _host("ALLO_PYTHON")
+LLVM_BUILD_DIR = _host("LLVM_BUILD_DIR")
 ENV_BIN = str(Path(ALLO_PYTHON).parent)
 
 BWRAP = shutil.which("bwrap")

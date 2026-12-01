@@ -26,6 +26,7 @@ not a re-synthesis.
 
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -37,7 +38,10 @@ sys.path.insert(0, ROOT)
 # Raw Vitis report dumps are measurement records, not design sources, so
 # they live with the rest of them (dev/repo_layout.md).
 REPORTS = os.path.join(ROOT, "dev", "records", "tinytpu", "csynth_reports")
-VITIS = "/opt/xilinx/Vitis_HLS/2023.2/settings64.sh"
+_host = runpy.run_path(os.path.join(ROOT, "allo", "hostenv.py"))["get"]  # host paths, by path
+# Vitis HLS's settings script: host key XILINX_VITIS_HLS (allo/hostenv.py;
+# ~/.config/allo/host.env, else $XILINX_HLS, else /opt/xilinx/Vitis_HLS/<2023.2>).
+VITIS = os.path.join(_host("XILINX_VITIS_HLS", ""), "settings64.sh")
 CLOCK_NS = 3.33
 
 TCL = """open_project out.prj -reset

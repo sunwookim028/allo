@@ -31,9 +31,9 @@ while [ ! -f "$ROOT/pyproject.toml" ] || [ ! -d "$ROOT/allo" ]; do
 done
 source "$HERE/sysc_env.sh"
 
-OUT=${OUT:-/scratch/cosim_work/sweep_$(date +%Y%m%d_%H%M%S)}
+OUT=${OUT:-$ALLO_SCRATCH/cosim_work/sweep_$(date +%Y%m%d_%H%M%S)}   # host key (sysc_env.sh)
 mkdir -p "$OUT"
-export TMPDIR=/scratch/cosim_work            # Catapult writes a LOT; keep it off /home
+export TMPDIR=$ALLO_SCRATCH/cosim_work       # Catapult writes a LOT; keep it off /home
 mkdir -p "$TMPDIR"
 # the plugin is imported by name, so its directory must be importable
 export PYTHONPATH=$HERE:$PYTHONPATH

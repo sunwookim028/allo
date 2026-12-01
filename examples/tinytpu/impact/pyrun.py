@@ -1,6 +1,6 @@
 """Run a script with `allo` forced to resolve to THIS worktree.
 
-The conda env carries an editable finder pointing at /home/sk3463/allo; strip it
+The conda env may carry an editable finder pointing at another checkout; strip it
 so a variant built here cannot silently import main's allo.
     python pyrun.py <script.py> [args...]
 """
